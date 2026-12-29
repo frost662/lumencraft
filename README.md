@@ -1,8 +1,9 @@
-# LumenCraft 1.2.0 (Minecraft Java 1.18.2, Fabric)
+# LumenCraft 1.3.0 (Minecraft Java 1.18.2, Fabric)
 
 Better-looking lighting without shader packs. Press **O** in game for the settings window.
 
 ## What it does
+- Presets: Balanced, Vibrant Day, Dreamy Pink, Cinematic, Cozy Night, Spooky Caves, Low-end PC, Vanilla
 - Color: vibrance, brighter shadows, sunlight warmth, exposure, dreamy haze, soft screen bloom
 - Light shadows: full blocks cast shadows away from torches, lava and other lights
 - Lighting: warm torches, blue moonlight, darker caves, brightness, contrast
@@ -23,12 +24,12 @@ Updating from an older version resets the visual settings to the new defaults (s
    `.github/workflows/build.yml` and paste in that file's contents.)
 3. Open the **Actions** tab, open the latest "Build mod" run and wait for the green tick.
 4. Download **lumencraft-mod** at the bottom of the page and unzip it.
-   Use `lumencraft-1.2.0.jar` (not the `-sources` one).
+   Use `lumencraft-1.3.0.jar` (not the `-sources` one).
 
 ## Install
 1. Install Fabric Loader for 1.18.2 from fabricmc.net.
 2. Put these in your `.minecraft/mods` folder:
-   - `lumencraft-1.2.0.jar`
+   - `lumencraft-1.3.0.jar`
    - Fabric API `0.77.0+1.18.2` (from Modrinth or CurseForge)
 
 ## Notes

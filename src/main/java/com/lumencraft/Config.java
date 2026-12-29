@@ -88,7 +88,7 @@ public class Config {
                 Config c = GSON.fromJson(Files.readString(path(), StandardCharsets.UTF_8), Config.class);
                 if (c != null) {
                     if (c.configVersion < CURRENT_VERSION) {
-                        return c.upgraded();
+                        return c.defaultLook();
                     }
                     return c;
                 }
@@ -105,8 +105,8 @@ public class Config {
         return c;
     }
 
-    /** New default looks, keeping the player's sound settings. */
-    private Config upgraded() {
+    /** Default looks, keeping the player's sound settings. */
+    public Config defaultLook() {
         Config c = fresh();
         c.enabled = enabled;
         c.rainVolume = rainVolume;
@@ -154,6 +154,19 @@ public class Config {
         c.mist = 0;
         c.lightShadows = 0;
         return c;
+    }
+
+    /** Takes every setting from another config. */
+    public void copyFrom(Config other) {
+        try {
+            for (java.lang.reflect.Field field : Config.class.getFields()) {
+                if (!java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                    field.set(this, field.get(other));
+                }
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public Config copy() {

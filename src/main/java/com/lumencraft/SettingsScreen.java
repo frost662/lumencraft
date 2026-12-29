@@ -10,7 +10,7 @@ import java.util.function.Consumer;
 
 /** Settings window. Changes show live behind it, except block shadows, which apply on close. */
 public class SettingsScreen extends Screen {
-    private static final String[] TABS = {"Color", "Lighting", "Shadows", "Bloom", "Screen", "Sounds"};
+    private static final String[] TABS = {"Presets", "Color", "Lighting", "Shadows", "Bloom", "Screen", "Sounds"};
     private static int tab = 0;
 
     private final Screen parent;
@@ -47,6 +47,17 @@ public class SettingsScreen extends Screen {
         Config c = Config.get();
         switch (tab) {
             case 0 -> {
+                Presets[] presets = Presets.values();
+                for (int i = 0; i < presets.length; i++) {
+                    Presets preset = presets[i];
+                    addDrawableChild(new ButtonWidget(width / 2 - 154 + (i % 2) * 156, 54 + (i / 2) * 24, 152, 20,
+                            new LiteralText(preset.title), button -> {
+                        preset.apply();
+                        rebuild();
+                    }));
+                }
+            }
+            case 1 -> {
                 percent("Vibrance", 0.5f, 2, c.saturation, v -> c.saturation = v);
                 percent("Brighten shadows", 0, 1, c.shadowLift, v -> c.shadowLift = v);
                 percent("Sunlight warmth", 0, 1, c.sunWarmth, v -> c.sunWarmth = v);
@@ -54,7 +65,7 @@ public class SettingsScreen extends Screen {
                 percent("Dreamy haze", 0, 1, c.dreamyHaze, v -> c.dreamyHaze = v);
                 percent("Soft screen bloom", 0, 1.5f, c.softBloom, v -> c.softBloom = v);
             }
-            case 1 -> {
+            case 2 -> {
                 percent("Extra brightness", 0, 1, c.brightness, v -> c.brightness = v);
                 percent("Torch warmth", 0, 1, c.torchWarmth, v -> c.torchWarmth = v);
                 percent("Torch strength", 0, 1, c.torchStrength, v -> c.torchStrength = v);
@@ -62,7 +73,7 @@ public class SettingsScreen extends Screen {
                 percent("Blue moonlight", 0, 1, c.moonlight, v -> c.moonlight = v);
                 percent("Contrast", 0.8f, 1.4f, c.contrast, v -> c.contrast = v);
             }
-            case 2 -> {
+            case 3 -> {
                 percent("Light shadows", 0, 1, c.lightShadows, v -> c.lightShadows = v);
                 number("Lights casting shadows", 1, 16, c.shadowLights, v -> c.shadowLights = v);
                 percent("Corner shadows", 0, 1.25f, c.cornerShadows, v -> c.cornerShadows = v);
@@ -70,13 +81,13 @@ public class SettingsScreen extends Screen {
                 percent("Mob shadow darkness", 0, 3, c.entityShadow, v -> c.entityShadow = v);
                 percent("Mob shadow size", 0.5f, 2, c.entityShadowSize, v -> c.entityShadowSize = v);
             }
-            case 3 -> {
+            case 4 -> {
                 percent("Glow strength", 0, 1.5f, c.bloomStrength, v -> c.bloomStrength = v);
                 percent("Glow size", 0.3f, 2.5f, c.bloomSize, v -> c.bloomSize = v);
                 number("Glow range (blocks)", 8, 32, c.bloomRange, v -> c.bloomRange = v);
                 number("Max glowing lights", 16, 256, c.bloomMaxLights, v -> c.bloomMaxLights = v);
             }
-            case 4 -> {
+            case 5 -> {
                 percent("Vignette", 0, 1, c.vignette, v -> c.vignette = v);
                 percent("Warm tint", 0, 1, c.warmTint, v -> c.warmTint = v);
                 percent("Cool tint", 0, 1, c.coolTint, v -> c.coolTint = v);
