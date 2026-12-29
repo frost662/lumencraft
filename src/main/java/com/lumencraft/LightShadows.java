@@ -8,67 +8,93 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
- * Real geometric shadows from block lights. For each nearby light, rays are traced from points on
- * the surrounding block faces back to the light; points that are blocked get darkened.
- * New lights are built one per tick; existing ones are only refreshed now and then.
+ * Shadows from block lights, worked out for all nearby lights together. The work is spread over
+ * several ticks, and the finished shadows are shown until the next set is ready.
  */
 public final class LightShadows {
-    private static final int RADIUS = 7;
+    private static final int RADIUS = 6;
     private static final int CELLS = 3;
-    /** Ticks between refreshes of an existing shadow, so block changes still show up. */
-    private static final int REFRESH = 8;
+    /** Work per tick, and ticks to rest before refreshing. */
+    private static final int BUDGET = 1500;
+    private static final int REST = 30;
+    /** How dark a fully blocked spot gets at 100%. Higher looks like holes, not shadows. */
+    private static final float DARKEST = 0.5f;
 
-    private static Map<BlockPos, List<ShadowMath.Quad>> meshes = new HashMap<>();
+    private static List<ShadowMath.Quad> mesh = List.of();
+    private static ShadowMath.Builder builder;
+    private static List<BlockPos> built = List.of();
     private static Level lastLevel;
-    private static int next;
-    private static int wait;
+    private static int rest;
 
     private LightShadows() {
+    }
+
+    public static boolean isOn() {
+        Config c = Config.get();
+        return c.shadowsOn && c.lightShadows > 0;
+    }
+
+    /** Turns light shadows on or off and remembers the choice. */
+    public static void toggle() {
+        Config c = Config.get();
+        if (isOn()) {
+            c.shadowsOn = false;
+        } else {
+            c.shadowsOn = true;
+            // Some presets set the strength to zero, which would look like the switch did nothing.
+            if (c.lightShadows <= 0) {
+                c.lightShadows = new Config().lightShadows;
+            }
+        }
+        c.save();
+    }
+
+    private static void clear() {
+        mesh = List.of();
+        builder = null;
+        built = List.of();
+        rest = 0;
     }
 
     public static void tick(Minecraft client) {
         Config c = Config.get();
         if (client.level != lastLevel) {
             lastLevel = client.level;
-            meshes = new HashMap<>();
+            clear();
         }
-        if (client.level == null || !c.enabled || c.lightShadows <= 0) {
-            meshes.clear();
+        if (client.level == null || !c.enabled || !isOn()) {
+            clear();
             return;
         }
-        List<BlockPos> lights = GlowRenderer.nearestLights(Math.round(c.shadowLights));
-        meshes.keySet().retainAll(lights);
-        if (lights.isEmpty()) {
-            return;
-        }
-        // Lights without a shadow mesh go first, then refresh the others in turn.
-        BlockPos target = null;
-        for (BlockPos pos : lights) {
-            if (!meshes.containsKey(pos)) {
-                target = pos;
-                break;
-            }
-        }
-        if (target == null) {
-            if (--wait > 0) {
+        if (builder == null) {
+            List<BlockPos> lights = GlowRenderer.nearestLights(Math.round(c.shadowLights));
+            if (lights.isEmpty()) {
+                mesh = List.of();
+                built = List.of();
                 return;
             }
-            wait = REFRESH;
-            target = lights.get(Math.floorMod(next++, lights.size()));
+            // Start at once when different lights are near, otherwise only now and then.
+            boolean changed = lights.size() != built.size() || !built.containsAll(lights);
+            if (--rest > 0 && !changed) {
+                return;
+            }
+            built = lights;
+            builder = start(client.level, lights);
         }
-        meshes.put(target, build(client.level, target));
+        if (builder.step(BUDGET)) {
+            mesh = builder.quads();
+            builder = null;
+            rest = REST;
+        }
     }
 
-    private static List<ShadowMath.Quad> build(Level level, BlockPos light) {
+    private static ShadowMath.Builder start(Level level, List<BlockPos> positions) {
         BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
         ShadowMath.Blocks solid = (x, y, z) -> {
             probe.set(x, y, z);
@@ -80,8 +106,14 @@ public final class LightShadows {
             probe.set(x, y, z);
             return level.getBrightness(LightLayer.SKY, probe) / 15f;
         };
-        return ShadowMath.build(solid, sky, light.getX() + 0.5, light.getY() + 0.6, light.getZ() + 0.5,
-                RADIUS, CELLS, daylight(level));
+        List<ShadowMath.Light> lights = new ArrayList<>();
+        for (BlockPos pos : positions) {
+            float power = level.getBlockState(pos).getLightEmission() / 15f;
+            if (power > 0) {
+                lights.add(new ShadowMath.Light(pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, power));
+            }
+        }
+        return new ShadowMath.Builder(solid, sky, lights, RADIUS, CELLS, daylight(level));
     }
 
     /** 1 during the day, 0 from early evening to dawn. */
@@ -101,37 +133,31 @@ public final class LightShadows {
 
     public static void submit(LevelSubmitContext context) {
         Config c = Config.get();
-        if (!c.enabled || c.lightShadows <= 0 || meshes.isEmpty()) {
+        List<ShadowMath.Quad> quads = mesh;
+        if (!c.enabled || !isOn() || quads.isEmpty()) {
             return;
         }
-        Vec3 eye = context.levelState().cameraRenderState.pos;
         var camera = context.levelState().cameraRenderState;
+        Vec3 eye = camera.pos;
         Vector3f forward = camera.orientation.transform(new Vector3f(0, 0, -1));
-        List<List<ShadowMath.Quad>> visible = new ArrayList<>();
-        meshes.forEach((light, mesh) -> {
-            double ahead = (light.getX() + 0.5 - eye.x) * forward.x + (light.getY() + 0.5 - eye.y) * forward.y
-                    + (light.getZ() + 0.5 - eye.z) * forward.z;
-            // A mesh entirely behind the camera is not worth sending to the GPU.
-            if (ahead > -RADIUS) {
-                visible.add(mesh);
-            }
-        });
-        if (visible.isEmpty()) {
-            return;
-        }
-        float strength = Math.min(1f, c.lightShadows) * 0.9f;
+        float strength = Math.min(1f, c.lightShadows) * DARKEST;
 
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.debugQuads(),
                 (pose, buffer) -> {
-                    for (List<ShadowMath.Quad> mesh : visible) {
-                        for (ShadowMath.Quad quad : mesh) {
-                            for (int i = 0; i < 4; i++) {
-                                buffer.addVertex(pose,
-                                                (float) (quad.x()[i] - eye.x),
-                                                (float) (quad.y()[i] - eye.y),
-                                                (float) (quad.z()[i] - eye.z))
-                                        .setColor(0f, 0f, 0.04f, quad.shade()[i] * strength);
-                            }
+                    for (ShadowMath.Quad quad : quads) {
+                        float x = (float) (quad.x()[0] - eye.x);
+                        float y = (float) (quad.y()[0] - eye.y);
+                        float z = (float) (quad.z()[0] - eye.z);
+                        // Faces behind the camera are not worth sending to the GPU.
+                        if (x * forward.x + y * forward.y + z * forward.z < -1.5f) {
+                            continue;
+                        }
+                        for (int i = 0; i < 4; i++) {
+                            buffer.addVertex(pose,
+                                            (float) (quad.x()[i] - eye.x),
+                                            (float) (quad.y()[i] - eye.y),
+                                            (float) (quad.z()[i] - eye.z))
+                                    .setColor(0f, 0f, 0f, quad.shade()[i] * strength);
                         }
                     }
                 });

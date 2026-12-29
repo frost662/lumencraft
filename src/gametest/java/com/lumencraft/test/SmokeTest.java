@@ -1,8 +1,8 @@
 package com.lumencraft.test;
 
-import com.lumencraft.Config;
 import com.lumencraft.Presets;
 import com.lumencraft.SettingsScreen;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -11,68 +11,35 @@ public class SmokeTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
-            world.getServer().runCommand("time set 13000");
-            world.getServer().runCommand("execute as @a at @s run tp @s ~ ~3 ~ 0 35");
-            world.getServer().runCommand("execute as @a at @s run fill ~-9 ~-5 ~-2 ~9 ~-4 ~16 stone");
-            world.getServer().runCommand("execute as @a at @s run fill ~-9 ~-3 ~-2 ~9 ~4 ~16 air");
-            world.getServer().runCommand("execute as @a at @s run fill ~-4 ~-4 ~4 ~2 ~-4 ~9 water");
-            world.getServer().runCommand("execute as @a at @s run setblock ~-1 ~-4 ~5 stone");
-            world.getServer().runCommand("execute as @a at @s run tp @s ~ ~ ~");
-            world.getServer().runCommand("execute as @a at @s run setblock ~-1 ~-3 ~5 torch");
-            world.getServer().runCommand("execute as @a at @s run fill ~3 ~-3 ~5 ~3 ~-2 ~5 white_wool");
-            world.getServer().runCommand("execute as @a at @s run setblock ~4 ~-3 ~5 torch");
-            context.waitTicks(100);
-            context.takeScreenshot("water");
-
-            // Many lights, to compare the cost of a frame.
-            for (int x = -8; x <= 8; x += 4) {
-                for (int z = 10; z <= 14; z += 2) {
-                    world.getServer().runCommand("execute as @a at @s run setblock ~" + x + " ~-3 ~" + z + " torch");
-                }
-            }
-            context.waitTicks(100);
-            context.takeScreenshot("many");
-            for (int round = 1; round <= 2; round++) {
-                time(context, "vanilla" + round, () -> Presets.VANILLA.apply());
-                time(context, "balanced" + round, () -> Presets.BALANCED.apply());
-            }
-
-            context.runOnClient(client -> Presets.LOW_END.apply());
+            String at = "execute as @a at @s run ";
+            world.getServer().runCommand("time set 18000");
+            world.getServer().runCommand(at + "tp @s ~ ~3 ~ 0 25");
+            // A closed room with lanterns in different places, pillars and a ledge.
+            world.getServer().runCommand(at + "fill ~-7 ~-5 ~-2 ~7 ~2 ~13 oak_planks hollow");
+            world.getServer().runCommand(at + "fill ~-6 ~-4 ~-1 ~6 ~-4 ~12 white_concrete");
+            world.getServer().runCommand(at + "fill ~-6 ~-3 ~12 ~6 ~1 ~12 stone_bricks");
+            world.getServer().runCommand(at + "tp @s ~ ~ ~");
+            world.getServer().runCommand(at + "fill ~-2 ~-3 ~6 ~-2 ~-1 ~6 stone_bricks");
+            world.getServer().runCommand(at + "fill ~2 ~-3 ~8 ~3 ~-2 ~8 yellow_concrete");
+            world.getServer().runCommand(at + "setblock ~-5 ~-3 ~5 lantern");
+            world.getServer().runCommand(at + "setblock ~5 ~-3 ~6 lantern");
+            world.getServer().runCommand(at + "setblock ~0 ~-3 ~11 lantern");
+            world.getServer().runCommand(at + "setblock ~-5 ~-3 ~10 torch");
+            world.getServer().runCommand(at + "setblock ~4 ~-3 ~2 torch");
+            context.waitTicks(120);
+            context.takeScreenshot("room");
+            context.getInput().pressKey(InputConstants.KEY_K);
             context.waitTicks(20);
-            context.takeScreenshot("lowend");
-            context.runOnClient(client -> {
-                Presets.BALANCED.apply();
-                client.options.improvedTransparency().set(true);
-            });
+            context.takeScreenshot("toggled");
+            context.getInput().pressKey(InputConstants.KEY_K);
             context.waitTicks(40);
-            context.takeScreenshot("improved");
-            context.runOnClient(client -> client.options.improvedTransparency().set(false));
-
-            // Do the block shading settings reach Sodium's renderer?
-            world.getServer().runCommand("time set 6000");
-            for (float strength : new float[]{0f, 2f}) {
-                context.runOnClient(client -> {
-                    Presets.VANILLA.apply();
-                    Config.get().faceShading = strength;
-                    Config.get().cornerShadows = strength;
-                    client.levelExtractor.allChanged();
-                });
-                context.waitTicks(60);
-                context.takeScreenshot("shading" + (int) strength);
-            }
+            context.takeScreenshot("again");
+            context.runOnClient(client -> Presets.BALANCED.apply());
             context.setScreen(() -> new SettingsScreen(null));
             context.waitTicks(10);
             context.takeScreenshot("menu");
             context.setScreen(() -> null);
             context.waitTicks(10);
         }
-    }
-
-    private static void time(ClientGameTestContext context, String name, Runnable preset) {
-        context.runOnClient(client -> preset.run());
-        context.waitTicks(60);
-        long start = System.nanoTime();
-        context.waitTicks(200);
-        System.out.println("TIMING " + name + " " + (System.nanoTime() - start) / 200_000_000.0 + " ms per tick");
     }
 }

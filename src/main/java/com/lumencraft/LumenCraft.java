@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -27,14 +28,23 @@ public class LumenCraft implements ClientModInitializer {
         FabricLoader.getInstance().getModContainer(ID).ifPresent(container ->
                 ResourceLoader.registerBuiltinPack(id("lumen_sky"), container, PackActivationType.DEFAULT_ENABLED));
 
+        KeyMapping.Category category = KeyMapping.Category.register(id("main"));
         KeyMapping openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.lumencraft.settings", InputConstants.Type.KEYBOARD, InputConstants.KEY_O,
-                KeyMapping.Category.register(id("main"))));
+                "key.lumencraft.settings", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, category));
+        KeyMapping shadowKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.lumencraft.shadows", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openKey.consumeClick()) {
                 if (client.gui.screen() == null) {
                     client.gui.setScreen(new SettingsScreen(null));
+                }
+            }
+            while (shadowKey.consumeClick()) {
+                LightShadows.toggle();
+                if (client.player != null) {
+                    client.player.sendOverlayMessage(Component.literal(
+                            "Light shadows: " + (LightShadows.isOn() ? "ON" : "OFF")));
                 }
             }
             GlowRenderer.tick(client);
