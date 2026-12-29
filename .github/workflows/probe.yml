@@ -19,9 +19,11 @@ jobs:
           R=$P.renderer
           j(){ echo "=== $1"; javap -p -cp $CP "$1" | grep -E "${2:-.}" | grep -v 'lambda\$' | head -${3:-60}; }
           jc(){ echo "=== CODE $1 $2"; javap -c -p -cp $CP "$1" | awk -v m="$2" 'index($0,m) && /\(/ && /;$/ && !/invoke/ {f=1;print;next} f && /^$/ {f=0} f' | grep -E 'invoke|getfield|putfield|getstatic|;$' | head -${3:-60}; }
-          echo '=== load'; javap -c -p -cp $CP $R.PostChain | grep -A75 'public static net.minecraft.client.renderer.PostChain load(' | grep -E 'invoke|new' 
-          echo '=== cacheload'; javap -c -p -cp $CP "$R.ShaderManager\$PostChainCache" | grep -B12 -E 'PostChain.load|Projection' | grep -E 'invoke|new|getfield|Method'
-          j $R.Projection 'public' ; j $R.ProjectionMatrixBuffer 'public'; j $R.PostPass\$TargetInput; j $R.PostPass
-          jc com.mojang.blaze3d.systems.RenderSystem ' getCompiledPipelineNullable'
-          echo '=== eyes/debugQuads pipelines'; javap -c -p -cp $CP $R.pipeline.RenderPipelines | grep -B22 -E 'putstatic .*Field (EYES|DEBUG_QUADS|LIGHTNING|ENTITY_EYES):' | grep -E 'invoke|getstatic|putstatic|ldc|iconst'
+          set +e
+          echo '=== pipelines'; javap -c -p -cp $CP $R.pipeline.RenderPipelines > rp.txt; grep -n 'putstatic' rp.txt | grep -Ei 'lightning|eyes|debug|additive|shadow' 
+          for n in $(grep -n 'putstatic' rp.txt | grep -E 'Field (LIGHTNING|DEBUG_QUADS|EYES)[A-Z_]*:' | cut -d: -f1); do echo "--- at $n"; sed -n "$((n-22)),${n}p" rp.txt | grep -E 'getstatic|invoke|iconst|fconst|ldc|putstatic'; done
+          echo '=== additive'; grep -A40 'RenderPipeline additiveVisualEffect(' rp.txt | grep -E 'getstatic|invoke|iconst|fconst|ldc'
+          j $R.pipeline.RenderPipelines\$AdditiveVisualEffectParameters
+          echo '=== rendertypes'; javap -c -p -cp $CP $R.rendertype.RenderTypes | grep -A8 -E 'RenderType (lightning|debugQuads)\(\);|lambda\$static\$[0-9]+\(' | grep -E 'getstatic|RenderType |ldc' | grep -Ei -B2 -A2 'light|debug_quad|eyes'
+          echo '=== shaderman'; javap -c -p -cp $CP $R.ShaderManager | grep -B10 -A3 'setupOrtho' | head -30
           echo '=== version.json'; unzip -p $CP version.json
