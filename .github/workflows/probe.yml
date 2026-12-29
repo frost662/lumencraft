@@ -14,10 +14,19 @@ jobs:
         with: { gradle-version: '9.9.4' }
       - run: |
           mkdir -p src/main/java && gradle compileJava --no-daemon -q
-          JAR=$(find ~/.gradle .gradle -name '*.jar' -path '*26.4.1*' | xargs ls -S | head -1)
-          echo "JAR $JAR"; find ~/.gradle .gradle -name '*.jar' -path '*26.4.1*'
-          for j in $(find ~/.gradle .gradle -name '*.jar' -path '*26.4.1*'); do unzip -Z1 $j; done | sort -u > all.txt
-          echo '--- CLASSES'
-          grep -Ei '(lightmap|fogrenderer|fog/|FogData|PostChain|PostEffect|ShaderManager|GameRenderer\.|ShadowFeature|Shadow|CardinalLighting|SoundEngine\.|KeyMapping\.|AbstractSliderButton|screens/Screen\.|components/Button\.|RenderPipelines|rendertype/RenderTypes|rendertype/RenderSetup|LevelRenderer\.|Camera\.|SubmitNodeCollector)' all.txt | grep -v '\$[0-9]'
-          echo '--- ASSETS'
-          grep -E 'assets/minecraft/(shaders|post_effect)/' all.txt
+          CP=$(find ~/.gradle .gradle -name 'minecraft-merged*deobf*.jar' | grep 26.4.1 | head -1)
+          P=net.minecraft.client
+          R=$P.renderer
+          for c in $R.LightmapRenderStateExtractor $R.state.LightmapRenderState $R.fog.FogData $R.fog.FogRenderer $R.PostChain $R.GameRenderer $P.sounds.SoundEngine \
+            $R.entity.EntityRenderer $R.entity.state.EntityRenderState\$ShadowPiece net.minecraft.world.level.CardinalLighting $P.multiplayer.ClientLevel \
+            $P.gui.screens.Screen $P.gui.components.AbstractSliderButton $P.gui.components.Button $P.gui.components.Button\$Builder $P.KeyMapping $P.Minecraft $P.Camera \
+            $R.OrderedSubmitNodeCollector $R.SubmitNodeCollector\$CustomGeometryRenderer $R.rendertype.RenderTypes $R.rendertype.RenderSetup $R.rendertype.RenderSetup\$RenderSetupBuilder \
+            $R.rendertype.RenderType $R.pipeline.RenderPipelines com.mojang.blaze3d.pipeline.RenderPipeline\$Builder $P.gui.GuiGraphicsExtractor \
+            net.minecraft.world.level.BlockAndLightGetter net.minecraft.world.level.lighting.LevelLightEngine; do
+            echo "=== $c"; javap -p -cp $CP "$c" | grep -v ' lambda\$' | grep -Ei "${FILTER:-.}" | head -90
+          done
+          echo '=== getShadeBrightness'; javap -p -cp $CP 'net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase' | grep -Ei 'shade|isSolidRender|getLightEmission|getShape|isAir'
+          echo '=== extractLightmap'; javap -c -p -cp $CP $R.LightmapRenderStateExtractor | grep -E 'invoke|putfield|Method|public void extract' | head -60
+          echo '=== shadow'; javap -c -p -cp $CP $R.entity.EntityRenderer | grep -A60 'void extractShadow' | grep -E 'invoke|float|void' | head -30
+          echo '=== gamerender post'; javap -c -p -cp $CP $R.GameRenderer | grep -E 'PostChain|public void render|public void renderLevel|processPost|addPass|renderItemInHand|private void render' | head -40
+          for f in shaders/core/screentriangle.vsh shaders/core/lightmap.fsh shaders/post/color_convolve.fsh post_effect/blur.json post_effect/creeper.json; do echo "=== $f"; unzip -p $CP assets/minecraft/$f; echo; done
