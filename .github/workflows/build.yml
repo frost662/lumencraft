@@ -1,21 +1,31 @@
-name: Build mod
+name: Game test
 on:
   push:
-  workflow_dispatch:
+    branches: [test-26.4.1]
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
+        with: { distribution: temurin, java-version: '25' }
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.9.4'
-      - run: gradle build --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: lumencraft-mc26.4.1
-          path: build/libs/*.jar
+        with: { gradle-version: '9.9.4' }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-vulkan-drivers >/dev/null
+      - run: xvfb-run -a -s "-screen 0 1280x720x24" timeout 600 gradle runClientGameTest --no-daemon --stacktrace > game.log 2>&1
+      - if: always()
+        run: |
+          grep -nE 'lumencraft|LumenCraft|Mixin|Exception|ERROR|FAILED|Caused by|shader|Shader' game.log | head -80; tail -30 game.log
+          pip install -q pillow
+          python3 - <<'PY'
+          import glob, base64, io
+          from PIL import Image
+          for f in sorted(glob.glob('**/screenshots/*.png', recursive=True)):
+              im = Image.open(f).convert('RGB').resize((640, 360))
+              b = io.BytesIO(); im.save(b, 'JPEG', quality=60)
+              s = base64.b64encode(b.getvalue()).decode()
+              name = f.split('/')[-1]
+              for i in range(0, len(s), 4000):
+                  print('SHOT', name, s[i:i+4000])
+          PY
