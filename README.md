@@ -1,4 +1,4 @@
-# LumenCraft 1.3.0 (Minecraft Java 26.4.1, Fabric)
+# LumenCraft 1.4.0 (Minecraft Java 26.4.1, Fabric)
 
 Better-looking lighting without shader packs. Press **O** in game for the settings window.
 
@@ -24,12 +24,12 @@ and download **lumencraft-mc26.4.1**. Use the jar that does not end in `-sources
 ## Install
 1. Install Java 25 and Fabric Loader 0.20.1 or newer for Minecraft 26.4.1.
 2. Put these in your `.minecraft/mods` folder:
-   - `lumencraft-1.3.0+mc26.4.1.jar`
+   - `lumencraft-1.4.0+mc26.4.1.jar`
    - Fabric API `0.170.1+26.4.1` or newer
 
 ## Notes
 - The 1.18.2 version lives on the `main` branch.
 - For corner shadows, turn Smooth Lighting on. For mob shadows, turn Entity Shadows on.
 - Light shadows only come from full blocks. Stairs, slabs, fences and mobs do not cast them.
-- Slow PC? Pick the "Low-end PC" preset.
-- Sodium replaces Minecraft's block renderer, so the shadow sliders may not work with it.
+- Works with Sodium (tested with Sodium 0.9.4).
+- On a weak PC, pick "Low-end PC". It turns off light shadows and soft bloom, the two most costly effects.
