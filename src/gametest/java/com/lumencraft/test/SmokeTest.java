@@ -34,10 +34,18 @@ public class SmokeTest implements FabricClientGameTest {
             context.getInput().pressKey(InputConstants.KEY_K);
             context.waitTicks(40);
             context.takeScreenshot("again");
+            for (String pos : new String[]{"~-5 ~-3 ~5", "~5 ~-3 ~6", "~0 ~-3 ~11", "~-5 ~-3 ~10"}) {
+                world.getServer().runCommand(at + "setblock " + pos + " air");
+            }
+            context.waitTicks(100);
+            context.takeScreenshot("onelight");
             context.runOnClient(client -> Presets.BALANCED.apply());
             context.setScreen(() -> new SettingsScreen(null));
             context.waitTicks(10);
             context.takeScreenshot("menu");
+            context.clickScreenButton("Shadows");
+            context.waitTicks(5);
+            context.takeScreenshot("tab");
             context.setScreen(() -> null);
             context.waitTicks(10);
         }

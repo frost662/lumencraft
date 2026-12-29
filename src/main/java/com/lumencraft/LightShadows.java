@@ -24,7 +24,7 @@ public final class LightShadows {
     private static final int BUDGET = 1500;
     private static final int REST = 30;
     /** How dark a fully blocked spot gets at 100%. Higher looks like holes, not shadows. */
-    private static final float DARKEST = 0.5f;
+    private static final float DARKEST = 0.65f;
 
     private static List<ShadowMath.Quad> mesh = List.of();
     private static ShadowMath.Builder builder;
