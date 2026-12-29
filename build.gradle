@@ -28,3 +28,13 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 25
 }
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'lumencraft-test'
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
