@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "com.lumencraft.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "LightmapMixin",
+    "AmbientOcclusionMixin",
+    "FaceShadingMixin",
+    "EntityShadowMixin",
+    "FogMixin",
+    "SoundMixin",
+    "GameRendererMixin",
+    "PostChainAccessor",
+    "PostPassAccessor",
+    "ShaderManagerAccessor"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
