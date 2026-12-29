@@ -34,8 +34,11 @@ public class SmokeTest implements FabricClientGameTest {
             context.getInput().pressKey(InputConstants.KEY_K);
             context.waitTicks(40);
             context.takeScreenshot("again");
+            // Fill over the other lights, leaving one torch.
+            world.getServer().runCommand(at + "tp @s ~ ~ ~");
             for (String pos : new String[]{"~-5 ~-3 ~5", "~5 ~-3 ~6", "~0 ~-3 ~11", "~-5 ~-3 ~10"}) {
-                world.getServer().runCommand(at + "setblock " + pos + " air");
+                world.getServer().runCommand(at + "fill " + pos + " " + pos + " air replace");
+                context.waitTicks(2);
             }
             context.waitTicks(100);
             context.takeScreenshot("onelight");

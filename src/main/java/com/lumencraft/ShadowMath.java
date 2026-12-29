@@ -187,7 +187,8 @@ public final class ShadowMath {
                 if (falloff <= 0) {
                     continue;
                 }
-                double weight = l.power * falloff * falloff;
+                // Steep, so the nearest lamp decides where the shadow falls.
+                double weight = l.power * falloff * falloff * falloff * falloff;
                 int hits = 0;
                 for (double[] jitter : JITTER) {
                     if (blocked(blocks, from[0], from[1], from[2],
