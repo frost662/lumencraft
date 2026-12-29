@@ -8,10 +8,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(ShaderManager.class)
 public interface ShaderManagerAccessor {
-    /** The cache type is private, so it is only used to notice reloads. */
-    @Accessor("postChains")
-    Object lumencraft$postChains();
-
     @Accessor("postChainProjection")
     Projection lumencraft$projection();
 
