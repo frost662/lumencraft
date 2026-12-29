@@ -24,7 +24,6 @@ public final class ColorPass {
     private static final Identifier SCREEN_VERTEX = Identifier.withDefaultNamespace("core/screentriangle");
 
     private static PostChain chain;
-    private static Object loadedFor;
     private static List<Float> applied;
     private static boolean failed;
 
@@ -55,12 +54,6 @@ public final class ColorPass {
         }
         ShaderManager shaders = Minecraft.getInstance().getShaderManager();
         ShaderManagerAccessor access = (ShaderManagerAccessor) shaders;
-        // A resource reload replaces this cache, so the chain has to be built again.
-        if (loadedFor != access.lumencraft$postChains()) {
-            close();
-            loadedFor = access.lumencraft$postChains();
-            failed = false;
-        }
         if (failed) {
             return;
         }
@@ -79,6 +72,12 @@ public final class ColorPass {
             System.err.println("[LumenCraft] Color effects turned off, this PC could not run them: " + e);
             failed = true;
         }
+    }
+
+    /** Called after resources reload, so the chain is built again from the new shaders. */
+    public static void reset() {
+        close();
+        failed = false;
     }
 
     private static PostChain load(ShaderManagerAccessor access, List<Float> values) throws Exception {

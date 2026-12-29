@@ -10,6 +10,8 @@ import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 
 public class LumenCraft implements ClientModInitializer {
     public static final String ID = "lumencraft";
@@ -38,6 +40,9 @@ public class LumenCraft implements ClientModInitializer {
             GlowRenderer.tick(client);
             LightShadows.tick(client);
         });
+
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("color_pass"),
+                (ResourceManagerReloadListener) manager -> ColorPass.reset());
 
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
             LightShadows.submit(context);
