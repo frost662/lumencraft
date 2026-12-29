@@ -17,16 +17,29 @@ jobs:
           CP=$(find ~/.gradle .gradle -name 'minecraft-merged*deobf*.jar' | grep 26.4.1 | head -1)
           P=net.minecraft.client
           R=$P.renderer
-          for c in $R.LightmapRenderStateExtractor $R.state.LightmapRenderState $R.fog.FogData $R.fog.FogRenderer $R.PostChain $R.GameRenderer $P.sounds.SoundEngine \
-            $R.entity.EntityRenderer $R.entity.state.EntityRenderState\$ShadowPiece net.minecraft.world.level.CardinalLighting $P.multiplayer.ClientLevel \
-            $P.gui.screens.Screen $P.gui.components.AbstractSliderButton $P.gui.components.Button $P.gui.components.Button\$Builder $P.KeyMapping $P.Minecraft $P.Camera \
-            $R.OrderedSubmitNodeCollector $R.SubmitNodeCollector\$CustomGeometryRenderer $R.rendertype.RenderTypes $R.rendertype.RenderSetup $R.rendertype.RenderSetup\$RenderSetupBuilder \
-            $R.rendertype.RenderType $R.pipeline.RenderPipelines com.mojang.blaze3d.pipeline.RenderPipeline\$Builder $P.gui.GuiGraphicsExtractor \
-            net.minecraft.world.level.BlockAndLightGetter net.minecraft.world.level.lighting.LevelLightEngine; do
-            echo "=== $c"; javap -p -cp $CP "$c" | grep -v ' lambda\$' | grep -Ei "${FILTER:-.}" | head -90
-          done
-          echo '=== getShadeBrightness'; javap -p -cp $CP 'net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase' | grep -Ei 'shade|isSolidRender|getLightEmission|getShape|isAir'
-          echo '=== extractLightmap'; javap -c -p -cp $CP $R.LightmapRenderStateExtractor | grep -E 'invoke|putfield|Method|public void extract' | head -60
-          echo '=== shadow'; javap -c -p -cp $CP $R.entity.EntityRenderer | grep -A60 'void extractShadow' | grep -E 'invoke|float|void' | head -30
-          echo '=== gamerender post'; javap -c -p -cp $CP $R.GameRenderer | grep -E 'PostChain|public void render|public void renderLevel|processPost|addPass|renderItemInHand|private void render' | head -40
-          for f in shaders/core/screentriangle.vsh shaders/core/lightmap.fsh shaders/post/color_convolve.fsh post_effect/blur.json post_effect/creeper.json; do echo "=== $f"; unzip -p $CP assets/minecraft/$f; echo; done
+          j(){ echo "=== $1"; javap -p -cp $CP "$1" | grep -E "${2:-.}" | grep -v 'lambda\$' | head -${3:-60}; }
+          jc(){ echo "=== CODE $1 $2"; javap -c -p -cp $CP "$1" | awk -v m="$2" 'index($0,m) && /\(/ && /;$/ && !/invoke/ {f=1;print;next} f && /^$/ {f=0} f' | grep -E 'invoke|getfield|putfield|getstatic|;$' | head -${3:-60}; }
+          j $R.PostChainConfig; j $R.PostChainConfig\$Pass; j $R.PostChainConfig\$TargetInput; j $R.PostChainConfig\$InternalTarget
+          j $R.PostPass; j $R.UniformValue; j $R.UniformValue\$FloatUniform; j $R.UniformValue\$Vec4Uniform
+          j $R.ShaderManager 'PostChain|public'
+          jc $R.ShaderManager 'getPostChain' ; jc $R.ShaderManager\$PostChainCache 'getOrLoadPostChain'; jc $R.PostChain ' createPass' 80; jc $R.GameRenderer 'void applyPostEffects'; jc $R.GameRenderer 'public void render()' 120
+          j $R.rendertype.RenderTypes 'public static .*\(' 120
+          j $R.pipeline.RenderPipelines 'SNIPPET|DEBUG|LIGHTNING|BEACON|EYES|SHADOW' 60
+          jc $R.pipeline.RenderPipelines 'static {}' 0
+          echo '=== pipelines static init (debug filled, lightning)'; javap -c -p -cp $CP $R.pipeline.RenderPipelines | grep -B28 -E 'putstatic .*Field (DEBUG_QUADS|DEBUG_FILLED_BOX|LIGHTNING|DEBUG_FILLED_SNIPPET):' | grep -E 'invoke|getstatic|putstatic|ldc' | head -120
+          j com.mojang.renderpearl.api.pipeline.DepthStencilState; j com.mojang.renderpearl.api.pipeline.ColorTargetState; j com.mojang.blaze3d.pipeline.BlendFunction
+          j com.mojang.blaze3d.vertex.VertexConsumer 'addVertex|setColor|setUv|setLight|setOverlay|setNormal'
+          j com.mojang.blaze3d.platform.InputConstants 'KEY_O|class|KEYSYM'; j com.mojang.blaze3d.platform.InputConstants\$Type
+          j $P.KeyMapping\$Category 'register|MISC'
+          j $P.Minecraft 'setScreen|public .* screen|getTextureManager|getWindow|ShaderManager|getResourceManager|getSoundManager'
+          j $P.gui.Gui 'setScreen|screen\(|overlay'
+          j $R.LevelRenderer 'allChanged|invalidate|resetLevel|public void'; j $R.extract.LevelExtractor 'public'
+          j $P.resources.sounds.SoundInstance; j net.minecraft.world.level.material.FogType
+          j net.minecraft.world.level.Level 'getBlockState|getDefaultClockTime|getGameTime|getOverworldClockTime|getDayTime|ClockTime|isDarkOutside|isBrightOutside|getSkyDarken|getBrightness' 
+          j net.minecraft.world.level.block.state.BlockState 'public'
+          j net.minecraft.core.registries.BuiltInRegistries ' BLOCK;'
+          j com.mojang.blaze3d.pipeline.RenderTarget 'public .*width|public .*height'
+          j net.minecraft.client.renderer.state.level.CameraRenderState
+          echo '=== celestial'; unzip -Z1 $CP | grep -E 'textures/environment/'
+          for f in shaders/include/fullscreen_triangle.glsl shaders/post/box_blur.fsh pack.mcmeta; do echo "=== $f"; unzip -p $CP assets/minecraft/$f; echo; done
+          echo '=== version.json'; unzip -p $CP version.json
