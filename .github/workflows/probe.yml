@@ -19,27 +19,9 @@ jobs:
           R=$P.renderer
           j(){ echo "=== $1"; javap -p -cp $CP "$1" | grep -E "${2:-.}" | grep -v 'lambda\$' | head -${3:-60}; }
           jc(){ echo "=== CODE $1 $2"; javap -c -p -cp $CP "$1" | awk -v m="$2" 'index($0,m) && /\(/ && /;$/ && !/invoke/ {f=1;print;next} f && /^$/ {f=0} f' | grep -E 'invoke|getfield|putfield|getstatic|;$' | head -${3:-60}; }
-          j $R.PostChainConfig; j $R.PostChainConfig\$Pass; j $R.PostChainConfig\$TargetInput; j $R.PostChainConfig\$InternalTarget
-          j $R.PostPass; j $R.UniformValue; j $R.UniformValue\$FloatUniform; j $R.UniformValue\$Vec4Uniform
-          j $R.ShaderManager 'PostChain|public'
-          jc $R.ShaderManager 'getPostChain' ; jc $R.ShaderManager\$PostChainCache 'getOrLoadPostChain'; jc $R.PostChain ' createPass' 80; jc $R.GameRenderer 'void applyPostEffects'; jc $R.GameRenderer 'public void render()' 120
-          j $R.rendertype.RenderTypes 'public static .*\(' 120
-          j $R.pipeline.RenderPipelines 'SNIPPET|DEBUG|LIGHTNING|BEACON|EYES|SHADOW' 60
-          jc $R.pipeline.RenderPipelines 'static {}' 0
-          echo '=== pipelines static init (debug filled, lightning)'; javap -c -p -cp $CP $R.pipeline.RenderPipelines | grep -B28 -E 'putstatic .*Field (DEBUG_QUADS|DEBUG_FILLED_BOX|LIGHTNING|DEBUG_FILLED_SNIPPET):' | grep -E 'invoke|getstatic|putstatic|ldc' | head -120
-          j com.mojang.renderpearl.api.pipeline.DepthStencilState; j com.mojang.renderpearl.api.pipeline.ColorTargetState; j com.mojang.blaze3d.pipeline.BlendFunction
-          j com.mojang.blaze3d.vertex.VertexConsumer 'addVertex|setColor|setUv|setLight|setOverlay|setNormal'
-          j com.mojang.blaze3d.platform.InputConstants 'KEY_O|class|KEYSYM'; j com.mojang.blaze3d.platform.InputConstants\$Type
-          j $P.KeyMapping\$Category 'register|MISC'
-          j $P.Minecraft 'setScreen|public .* screen|getTextureManager|getWindow|ShaderManager|getResourceManager|getSoundManager'
-          j $P.gui.Gui 'setScreen|screen\(|overlay'
-          j $R.LevelRenderer 'allChanged|invalidate|resetLevel|public void'; j $R.extract.LevelExtractor 'public'
-          j $P.resources.sounds.SoundInstance; j net.minecraft.world.level.material.FogType
-          j net.minecraft.world.level.Level 'getBlockState|getDefaultClockTime|getGameTime|getOverworldClockTime|getDayTime|ClockTime|isDarkOutside|isBrightOutside|getSkyDarken|getBrightness' 
-          j net.minecraft.world.level.block.state.BlockState 'public'
-          j net.minecraft.core.registries.BuiltInRegistries ' BLOCK;'
-          j com.mojang.blaze3d.pipeline.RenderTarget 'public .*width|public .*height'
-          j net.minecraft.client.renderer.state.level.CameraRenderState
-          echo '=== celestial'; unzip -Z1 $CP | grep -E 'textures/environment/'
-          for f in shaders/include/fullscreen_triangle.glsl shaders/post/box_blur.fsh pack.mcmeta; do echo "=== $f"; unzip -p $CP assets/minecraft/$f; echo; done
+          echo '=== load'; javap -c -p -cp $CP $R.PostChain | grep -A75 'public static net.minecraft.client.renderer.PostChain load(' | grep -E 'invoke|new' 
+          echo '=== cacheload'; javap -c -p -cp $CP "$R.ShaderManager\$PostChainCache" | grep -B12 -E 'PostChain.load|Projection' | grep -E 'invoke|new|getfield|Method'
+          j $R.Projection 'public' ; j $R.ProjectionMatrixBuffer 'public'; j $R.PostPass\$TargetInput; j $R.PostPass
+          jc com.mojang.blaze3d.systems.RenderSystem ' getCompiledPipelineNullable'
+          echo '=== eyes/debugQuads pipelines'; javap -c -p -cp $CP $R.pipeline.RenderPipelines | grep -B22 -E 'putstatic .*Field (EYES|DEBUG_QUADS|LIGHTNING|ENTITY_EYES):' | grep -E 'invoke|getstatic|putstatic|ldc|iconst'
           echo '=== version.json'; unzip -p $CP version.json
