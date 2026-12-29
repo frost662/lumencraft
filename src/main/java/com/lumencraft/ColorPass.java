@@ -19,13 +19,19 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/** One full-screen pass for color, haze, bloom, vignette and tints. */
+/**
+ * Color, haze, vignette and tints in one full-screen pass. The soft bloom is gathered on a small
+ * copy of the screen first, which is far cheaper than blurring every pixel.
+ */
 public final class ColorPass {
     private static final Identifier SCREEN_VERTEX = Identifier.withDefaultNamespace("core/screentriangle");
 
     private static PostChain chain;
     private static List<Float> applied;
     private static boolean failed;
+    private static boolean glowing;
+    /** Where the pass that reads the settings sits in the chain. */
+    private static final int COLOR_PASS = 2;
 
     private ColorPass() {
     }
@@ -59,8 +65,13 @@ public final class ColorPass {
         }
         List<Float> wanted = values(c);
         try {
+            boolean glow = c.softBloom > 0;
+            if (chain != null && glow != glowing) {
+                close();
+            }
             if (chain == null) {
-                chain = load(access, wanted);
+                chain = load(access, wanted, glow);
+                glowing = glow;
                 applied = wanted;
             } else if (!wanted.equals(applied)) {
                 update(wanted);
@@ -80,17 +91,32 @@ public final class ColorPass {
         failed = false;
     }
 
-    private static PostChain load(ShaderManagerAccessor access, List<Float> values) throws Exception {
+    private static PostChain load(ShaderManagerAccessor access, List<Float> values, boolean glow) throws Exception {
         Identifier swap = LumenCraft.id("swap");
-        PostChainConfig.Pass color = new PostChainConfig.Pass(SCREEN_VERTEX, LumenCraft.id("post/vibrant"),
+        Identifier bright = LumenCraft.id("bright");
+        Identifier blurred = LumenCraft.id("blurred");
+        // With bloom off these shrink to a single black pixel and cost nothing.
+        int width = glow ? 384 : 1;
+        int height = glow ? 216 : 1;
+        PostChainConfig.Pass extract = new PostChainConfig.Pass(SCREEN_VERTEX, LumenCraft.id("post/bright"),
                 List.of(new PostChainConfig.TargetInput("In", PostChain.MAIN_TARGET_ID, false, true)),
+                bright, Map.of());
+        PostChainConfig.Pass blur = new PostChainConfig.Pass(SCREEN_VERTEX, LumenCraft.id("post/blur"),
+                List.of(new PostChainConfig.TargetInput("In", bright, false, true)),
+                blurred, Map.of());
+        PostChainConfig.Pass color = new PostChainConfig.Pass(SCREEN_VERTEX, LumenCraft.id("post/vibrant"),
+                List.of(new PostChainConfig.TargetInput("In", PostChain.MAIN_TARGET_ID, false, true),
+                        new PostChainConfig.TargetInput("Glow", blurred, false, true)),
                 swap, uniforms(values));
         PostChainConfig.Pass copy = new PostChainConfig.Pass(SCREEN_VERTEX, LumenCraft.id("post/copy"),
                 List.of(new PostChainConfig.TargetInput("In", swap, false, false)),
                 PostChain.MAIN_TARGET_ID, Map.of());
+        PostChainConfig.InternalTarget small = new PostChainConfig.InternalTarget(
+                Optional.of(width), Optional.of(height), false, 0);
         PostChainConfig config = new PostChainConfig(
-                Map.of(swap, new PostChainConfig.InternalTarget(Optional.empty(), Optional.empty(), false, 0)),
-                List.of(color, copy));
+                Map.of(swap, new PostChainConfig.InternalTarget(Optional.empty(), Optional.empty(), false, 0),
+                        bright, small, blurred, small),
+                List.of(extract, blur, color, copy));
         return PostChain.load(config, Minecraft.getInstance().getTextureManager(),
                 Set.of(PostChain.MAIN_TARGET_ID), LumenCraft.id("vibrant"),
                 access.lumencraft$projection(), access.lumencraft$projectionBuffer());
@@ -100,9 +126,9 @@ public final class ColorPass {
     private static void update(List<Float> values) {
         PostChainAccessor access = (PostChainAccessor) chain;
         List<PostPass> passes = new ArrayList<>(access.lumencraft$passes());
-        PostPass old = passes.get(0);
+        PostPass old = passes.get(COLOR_PASS);
         PostPassAccessor parts = (PostPassAccessor) old;
-        passes.set(0, new PostPass(parts.lumencraft$pipeline(), parts.lumencraft$output(),
+        passes.set(COLOR_PASS, new PostPass(parts.lumencraft$pipeline(), parts.lumencraft$output(),
                 uniforms(values), parts.lumencraft$inputs()));
         access.lumencraft$setPasses(List.copyOf(passes));
         old.close();

@@ -18,7 +18,7 @@ public final class ShadowMath {
     public record Quad(double[] x, double[] y, double[] z, float[] shade) {
     }
 
-    private static final int MAX_QUADS = 3000;
+    private static final int MAX_QUADS = 1500;
     private static final double[][] JITTER = {
             {0.12, 0.1, 0.12}, {-0.12, 0.1, -0.12}, {0.12, -0.1, -0.12}, {-0.12, -0.1, 0.12}};
 
@@ -108,15 +108,25 @@ public final class ShadowMath {
         if (!any) {
             return;
         }
-        for (int i = 0; i < cells; i++) {
-            for (int j = 0; j < cells; j++) {
-                if (shade[i][j] + shade[i + 1][j] + shade[i + 1][j + 1] + shade[i][j + 1] <= 0.02f) {
+        // An evenly shaded face needs one quad, not a grid of them.
+        float low = shade[0][0];
+        float high = shade[0][0];
+        for (float[] row : shade) {
+            for (float value : row) {
+                low = Math.min(low, value);
+                high = Math.max(high, value);
+            }
+        }
+        int step = high - low < 0.04f ? cells : 1;
+        for (int i = 0; i < cells; i += step) {
+            for (int j = 0; j < cells; j += step) {
+                if (shade[i][j] + shade[i + step][j] + shade[i + step][j + step] + shade[i][j + step] <= 0.02f) {
                     continue;
                 }
                 // Wound counter-clockwise as seen from outside the block.
                 int[][] order = side > 0
-                        ? new int[][]{{i, j}, {i + 1, j}, {i + 1, j + 1}, {i, j + 1}}
-                        : new int[][]{{i, j}, {i, j + 1}, {i + 1, j + 1}, {i + 1, j}};
+                        ? new int[][]{{i, j}, {i + step, j}, {i + step, j + step}, {i, j + step}}
+                        : new int[][]{{i, j}, {i, j + step}, {i + step, j + step}, {i + step, j}};
                 double[] x = new double[4];
                 double[] y = new double[4];
                 double[] z = new double[4];

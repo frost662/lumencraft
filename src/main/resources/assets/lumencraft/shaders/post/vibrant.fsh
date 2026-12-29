@@ -2,6 +2,7 @@
 #extension GL_ARB_separate_shader_objects : require
 
 uniform sampler2D InSampler;
+uniform sampler2D GlowSampler;
 
 layout(std140) uniform SamplerInfo {
     vec2 OutSize;
@@ -28,27 +29,11 @@ layout(location = 0) out vec4 fragColor;
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
 void main() {
-    vec2 oneTexel = 1.0 / InSize;
     vec3 color = texture(InSampler, texCoord).rgb;
 
-    // Soft bloom: gather bright pixels on a spiral around this one.
-    if (Bloom > 0.0) {
-        float radius = InSize.y * 0.035;
-        vec3 glow = vec3(0.0);
-        float total = 0.0;
-        for (int i = 1; i <= 24; i++) {
-            float f = float(i) / 24.0;
-            float angle = float(i) * 2.39996;
-            vec2 offset = vec2(cos(angle), sin(angle)) * sqrt(f) * radius;
-            vec3 s = texture(InSampler, texCoord + offset * oneTexel).rgb;
-            float weight = 1.0 - 0.8 * f;
-            glow += s * smoothstep(0.6, 1.0, dot(s, LUMA)) * weight;
-            total += weight;
-        }
-        glow /= total;
-        // Screen blend, so bright areas never clip harshly.
-        color = 1.0 - (1.0 - color) * (1.0 - clamp(glow * Bloom, 0.0, 1.0));
-    }
+    // Screen blend, so bright areas never clip harshly. The glow is black when bloom is off.
+    vec3 glow = texture(GlowSampler, texCoord).rgb;
+    color = 1.0 - (1.0 - color) * (1.0 - clamp(glow * Bloom, 0.0, 1.0));
 
     // Exposure that rolls off toward white instead of clipping.
     color = 1.0 - pow(1.0 - clamp(color, 0.0, 1.0), vec3(Exposure * Exposure));
