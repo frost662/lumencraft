@@ -200,7 +200,8 @@ public final class ShadowMath {
                 lost += weight * hits / JITTER.length;
                 strongest = Math.max(strongest, falloff);
             }
-            return total == 0 ? 0 : (float) (lost / total * Math.min(1, strongest * 2));
+            // The square root keeps a shadow readable even where a second lamp partly fills it.
+            return total == 0 ? 0 : (float) (Math.sqrt(lost / total) * Math.min(1, strongest * 2));
         }
 
         private static long key(int x, int y, int z) {
