@@ -11,6 +11,8 @@
     { "name": "Saturation", "type": "float", "count": 1, "values": [1] },
     { "name": "Exposure", "type": "float", "count": 1, "values": [1] },
     { "name": "Haze", "type": "float", "count": 1, "values": [0] },
-    { "name": "Bloom", "type": "float", "count": 1, "values": [0] }
+    { "name": "Bloom", "type": "float", "count": 1, "values": [0] },
+    { "name": "Lift", "type": "float", "count": 1, "values": [0] },
+    { "name": "Warmth", "type": "float", "count": 1, "values": [0] }
   ]
 }

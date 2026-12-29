@@ -6,6 +6,8 @@ uniform float Saturation;
 uniform float Exposure;
 uniform float Haze;
 uniform float Bloom;
+uniform float Lift;
+uniform float Warmth;
 
 in vec2 texCoord;
 in vec2 oneTexel;
@@ -39,13 +41,24 @@ void main() {
     // Exposure that rolls off toward white instead of clipping.
     color = 1.0 - pow(1.0 - clamp(color, 0.0, 1.0), vec3(Exposure * Exposure));
 
-    float gray = dot(color, LUMA);
-    color = clamp(mix(vec3(gray), color, Saturation), 0.0, 1.0);
+    // Open up dark areas so trees and hillsides are not solid black.
+    color = pow(color, vec3(1.0 / (1.0 + 0.6 * Lift)));
 
-    // Dreamy haze: lifted shadows and pink-tinted highlights.
+    // Vibrance: dull colors gain the most, already strong ones (water, sunsets) barely change.
+    float spread = max(color.r, max(color.g, color.b)) - min(color.r, min(color.g, color.b));
+    float amount = Saturation > 1.0 ? 1.0 + (Saturation - 1.0) * 1.6 * (1.0 - spread) : Saturation;
+    float gray = dot(color, LUMA);
+    color = clamp(mix(vec3(gray), color, amount), 0.0, 1.0);
+
+    // Warm sunlight on the brighter parts.
     float light = dot(color, LUMA);
-    color += Haze * 0.09 * (1.0 - light) * light * 2.0 * vec3(1.0, 0.85, 1.0);
-    color = mix(color, color * vec3(1.08, 0.97, 1.04), Haze * smoothstep(0.35, 0.9, light));
+    color *= mix(vec3(1.0), vec3(1.12, 1.03, 0.90), Warmth * smoothstep(0.15, 0.75, light));
+    color = clamp(color, 0.0, 1.0);
+
+    // Dreamy haze: pastel highlights and slightly milky shadows.
+    vec3 pastel = 1.0 - (1.0 - color) * (1.0 - Haze * vec3(0.22, 0.13, 0.20));
+    color = mix(color, pastel, smoothstep(0.2, 0.9, light));
+    color = color * (1.0 - 0.07 * Haze) + 0.07 * Haze * vec3(0.85, 0.75, 0.95);
 
     fragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }

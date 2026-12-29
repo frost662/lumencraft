@@ -48,6 +48,8 @@ public class SettingsScreen extends Screen {
         switch (tab) {
             case 0 -> {
                 percent("Vibrance", 0.5f, 2, c.saturation, v -> c.saturation = v);
+                percent("Brighten shadows", 0, 1, c.shadowLift, v -> c.shadowLift = v);
+                percent("Sunlight warmth", 0, 1, c.sunWarmth, v -> c.sunWarmth = v);
                 percent("Exposure", 0.7f, 1.5f, c.exposure, v -> c.exposure = v);
                 percent("Dreamy haze", 0, 1, c.dreamyHaze, v -> c.dreamyHaze = v);
                 percent("Soft screen bloom", 0, 1.5f, c.softBloom, v -> c.softBloom = v);
@@ -78,6 +80,7 @@ public class SettingsScreen extends Screen {
                 percent("Vignette", 0, 1, c.vignette, v -> c.vignette = v);
                 percent("Warm tint", 0, 1, c.warmTint, v -> c.warmTint = v);
                 percent("Cool tint", 0, 1, c.coolTint, v -> c.coolTint = v);
+                percent("Soft mist", 0, 1, c.mist, v -> c.mist = v);
                 percent("Fog distance", 0.5f, 1.5f, c.fogDistance, v -> c.fogDistance = v);
             }
             default -> {

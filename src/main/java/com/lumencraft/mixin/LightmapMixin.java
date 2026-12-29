@@ -50,7 +50,7 @@ public class LightmapMixin {
                 float torchOnly = torch * (1 - outside * (1 - night));
 
                 r *= 1 + 0.15f * c.torchWarmth * torchOnly;
-                g *= 1 - 0.05f * c.torchWarmth * torchOnly;
+                g *= 1 - 0.12f * c.torchWarmth * torchOnly;
                 b *= 1 - 0.35f * c.torchWarmth * torchOnly;
 
                 float boost = 1 + 0.3f * c.torchStrength * torch * torch;

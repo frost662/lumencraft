@@ -82,17 +82,17 @@ public final class LightShadows {
         return ShadowMath.build(solid, sky, center.x, center.y, center.z, RADIUS, CELLS, daylight(world));
     }
 
-    /** 1 during the day, 0 at night. */
+    /** 1 during the day, 0 from early evening to dawn. */
     private static float daylight(World world) {
         long time = world.getTimeOfDay() % 24000L;
-        if (time >= 12000 && time < 14000) {
-            return 1 - (time - 12000) / 2000f;
+        if (time >= 11500 && time < 13000) {
+            return 1 - (time - 11500) / 1500f;
         }
-        if (time >= 14000 && time < 22000) {
+        if (time >= 13000 && time < 22500) {
             return 0;
         }
-        if (time >= 22000) {
-            return 1 - (24000 - time) / 2000f;
+        if (time >= 22500) {
+            return (time - 22500) / 1500f;
         }
         return 1;
     }
@@ -117,7 +117,7 @@ public final class LightShadows {
 
         BufferBuilder buffer = Tessellator.getInstance().getBuffer();
         buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-        float strength = Math.min(1f, c.lightShadows) * 0.75f;
+        float strength = Math.min(1f, c.lightShadows) * 0.9f;
         for (List<ShadowMath.Quad> mesh : meshes.values()) {
             for (ShadowMath.Quad quad : mesh) {
                 for (int i = 0; i < 4; i++) {

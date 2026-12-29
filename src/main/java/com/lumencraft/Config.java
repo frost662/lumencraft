@@ -16,26 +16,29 @@ public class Config {
     public int configVersion = 0;
 
     // Color (full screen pass)
-    public float saturation = 1.35f;
-    public float exposure = 1.1f;
-    public float dreamyHaze = 0.2f;
+    public float saturation = 1.25f;
+    public float exposure = 1.05f;
+    public float dreamyHaze = 0.4f;
     public float softBloom = 0.5f;
+    public float shadowLift = 0.5f;
+    public float sunWarmth = 0.4f;
+    public float mist = 0.45f;
 
     // Shadows cast by torches and other lights
-    public float lightShadows = 0.7f;
+    public float lightShadows = 0.9f;
     public float shadowLights = 8f;
 
     // Lighting
-    public float brightness = 0.25f;
+    public float brightness = 0.3f;
     public float torchWarmth = 0.5f;
     public float torchStrength = 0.3f;
     public float caveDarkness = 0.15f;
-    public float moonlight = 0.35f;
-    public float contrast = 1.05f;
+    public float moonlight = 0.15f;
+    public float contrast = 1.0f;
 
     // Shadows
-    public float cornerShadows = 1.15f;
-    public float faceShading = 1.2f;
+    public float cornerShadows = 0.95f;
+    public float faceShading = 0.9f;
     public float entityShadow = 1.5f;
     public float entityShadowSize = 1.1f;
 
@@ -61,7 +64,7 @@ public class Config {
     public float portalVolume = 1.0f;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_VERSION = 2;
+    private static final int CURRENT_VERSION = 3;
     private static Config instance;
 
     public static synchronized Config get() {
@@ -146,6 +149,9 @@ public class Config {
         c.exposure = 1;
         c.dreamyHaze = 0;
         c.softBloom = 0;
+        c.shadowLift = 0;
+        c.sunWarmth = 0;
+        c.mist = 0;
         c.lightShadows = 0;
         return c;
     }

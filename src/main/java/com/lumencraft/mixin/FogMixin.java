@@ -17,9 +17,9 @@ public class FogMixin {
                                        boolean thickFog, CallbackInfo ci) {
         Config c = Config.get();
         // Leave water, lava and powder snow alone.
-        if (c.enabled && c.fogDistance != 1 && type == BackgroundRenderer.FogType.FOG_TERRAIN
+        if (c.enabled && (c.fogDistance != 1 || c.mist > 0) && type == BackgroundRenderer.FogType.FOG_TERRAIN
                 && camera.getSubmersionType() == CameraSubmersionType.NONE) {
-            RenderSystem.setShaderFogStart(RenderSystem.getShaderFogStart() * c.fogDistance);
+            RenderSystem.setShaderFogStart(RenderSystem.getShaderFogStart() * c.fogDistance * (1 - 0.95f * c.mist));
             RenderSystem.setShaderFogEnd(RenderSystem.getShaderFogEnd() * c.fogDistance);
         }
     }

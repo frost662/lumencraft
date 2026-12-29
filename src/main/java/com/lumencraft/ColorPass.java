@@ -24,7 +24,8 @@ public final class ColorPass {
     public static void render(float tickDelta) {
         Config c = Config.get();
         MinecraftClient client = MinecraftClient.getInstance();
-        boolean neutral = c.saturation == 1 && c.exposure == 1 && c.dreamyHaze == 0 && c.softBloom == 0;
+        boolean neutral = c.saturation == 1 && c.exposure == 1 && c.dreamyHaze == 0 && c.softBloom == 0
+                && c.shadowLift == 0 && c.sunWarmth == 0;
         if (!c.enabled || neutral || failed || client.world == null) {
             return;
         }
@@ -46,6 +47,8 @@ public final class ColorPass {
                 program.getUniformByNameOrDummy("Exposure").set(c.exposure);
                 program.getUniformByNameOrDummy("Haze").set(c.dreamyHaze);
                 program.getUniformByNameOrDummy("Bloom").set(c.softBloom);
+                program.getUniformByNameOrDummy("Lift").set(c.shadowLift);
+                program.getUniformByNameOrDummy("Warmth").set(c.sunWarmth);
             }
             RenderSystem.disableBlend();
             RenderSystem.disableDepthTest();

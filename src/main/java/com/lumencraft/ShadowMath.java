@@ -71,7 +71,7 @@ public final class ShadowMath {
         int v = (axis + 2) % 3;
         double[][][] points = new double[cells + 1][cells + 1][];
         float[][] shade = new float[cells + 1][cells + 1];
-        float open = 1 - 0.85f * daylight * sky.light(front[0], front[1], front[2]);
+        float open = 1 - 0.6f * daylight * sky.light(front[0], front[1], front[2]);
         boolean any = false;
         for (int i = 0; i <= cells; i++) {
             for (int j = 0; j <= cells; j++) {
@@ -100,7 +100,7 @@ public final class ShadowMath {
                         hits++;
                     }
                 }
-                shade[i][j] = (float) (hits / 4.0 * Math.min(1, falloff * 1.6)) * open;
+                shade[i][j] = (float) (hits / 4.0 * Math.min(1, falloff * 2.2)) * open;
                 any |= shade[i][j] > 0.02f;
             }
         }
