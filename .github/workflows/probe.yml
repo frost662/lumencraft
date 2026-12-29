@@ -1,0 +1,23 @@
+name: Probe
+on:
+  push:
+    branches: [mc-26.4.1]
+    paths: ['.github/workflows/probe.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '25' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '9.9.4' }
+      - run: |
+          mkdir -p src/main/java && gradle compileJava --no-daemon -q
+          JAR=$(find ~/.gradle .gradle -name '*.jar' -path '*26.4.1*' | xargs ls -S | head -1)
+          echo "JAR $JAR"; find ~/.gradle .gradle -name '*.jar' -path '*26.4.1*'
+          for j in $(find ~/.gradle .gradle -name '*.jar' -path '*26.4.1*'); do unzip -Z1 $j; done | sort -u > all.txt
+          echo '--- CLASSES'
+          grep -Ei '(lightmap|fogrenderer|fog/|FogData|PostChain|PostEffect|ShaderManager|GameRenderer\.|ShadowFeature|Shadow|CardinalLighting|SoundEngine\.|KeyMapping\.|AbstractSliderButton|screens/Screen\.|components/Button\.|RenderPipelines|rendertype/RenderTypes|rendertype/RenderSetup|LevelRenderer\.|Camera\.|SubmitNodeCollector)' all.txt | grep -v '\$[0-9]'
+          echo '--- ASSETS'
+          grep -E 'assets/minecraft/(shaders|post_effect)/' all.txt

@@ -1,7 +1,0 @@
-{
-  "targets": ["swap"],
-  "passes": [
-    { "name": "lumencraft_vibrant", "intarget": "minecraft:main", "outtarget": "swap" },
-    { "name": "blit", "intarget": "swap", "outtarget": "minecraft:main" }
-  ]
-}
