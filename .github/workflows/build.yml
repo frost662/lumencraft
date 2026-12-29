@@ -18,13 +18,10 @@ jobs:
           ALL=$(find ~/.gradle -name '*.jar' | tr '\n' ':')$CP
           R=net.minecraft.client.renderer
           javap -c -p -cp $CP $R.pipeline.RenderPipelines > rp.txt
-          grep -nE 'ldc.*(lightning|debug_quads|debug_filled)' rp.txt | cut -c1-200
-          for n in $(grep -nE 'ldc.*pipeline/(lightning|debug_quads|debug_filled_box)' rp.txt | cut -d: -f1); do echo "--- at $n"; sed -n "$((n-14)),$((n+45))p" rp.txt | grep -E 'getstatic|invoke|iconst|ldc|putstatic|new ' | sed 's/.*: //'; done
-          echo "--- lightning"; sed -n 1500,1560p rp.txt | grep -E 'getstatic|invoke|iconst|ldc|putstatic|new ' | sed 's/.*: //'
-          for f in DEBUG_QUADS DEBUG_FILLED_SNIPPET DEBUG_FILLED; do n=$(grep -nE "putstatic.*Field $f.*:" rp.txt | head -1 | cut -d: -f1); echo "--- $f at $n"; [ -n "$n" ] && sed -n "$((n-22)),${n}p" rp.txt | grep -E 'getstatic|invoke|iconst|ldc|putstatic' | sed 's/.*: //'; done
-          echo "=== register"; javap -p -cp $CP $R.pipeline.RenderPipelines | grep -E 'register|getStaticPipelines'
-          echo "=== layouts"; javap -p -cp $CP $R.BindGroupLayouts | head -30
-          echo "=== types"; javap -c -p -cp $CP $R.rendertype.RenderTypes > rt.txt; grep -n -E 'lambda\$static|LIGHTNING|DEBUG_QUADS|debugQuads|lightning' rt.txt | head -30
-          grep -B3 -A14 -E 'ldc.*String (lightning|debug_quads)$' rt.txt | sed 's/.*: //' | head -50
-          echo "=== blend"; BF=$(unzip -l $CP >/dev/null; for j in $(find ~/.gradle -name '*.jar'); do unzip -l $j 2>/dev/null | grep -o 'com/mojang/renderpearl/[^ ]*BlendFunction.class' && echo $j && break; done); echo "$BF"
-          javap -c -p -cp $ALL com.mojang.renderpearl.api.pipeline.BlendFunction | grep -E 'static final|getstatic|putstatic' | head -40
+          j(){ echo "=== $1"; javap -p -cp "$ALL" "$1" | grep -E "${2:-.}" | head -40; }
+          j net.minecraft.client.renderer.oit.OitStage
+          echo "=== lambdas"; for n in 54 60; do h=$(grep -E "^ *$n: #[0-9]+ REF" <(javap -v -p -cp $CP $R.rendertype.RenderTypes) -A8 | grep -oE 'lambda\$static\$[0-9]+' | head -1); echo "#$n $h"; awk -v m="$h(net" 'index($0,m){f=1} f{print} f&&/areturn/{exit}' rt.txt | sed 's/.*: //'; done
+          echo "=== finishDynamic"; awk '/finishDynamicPipeline\(com/{f=1} f{print} f&&/areturn/{exit}' rp.txt | grep -E 'finish|getstatic|invoke|if|areturn' | sed 's/.*: //'
+          echo "=== renderpipelines"; grep -nE 'public static.*(Function|Pipeline).*(lightning|LIGHTNING|DEBUG_QUADS|DEBUG)' <(javap -p -cp $CP $R.pipeline.RenderPipelines) | head -20
+          j $R.pipeline.RenderPipelines 'lightning|ebug|finish|register'
+          echo "=== shaders"; unzip -p $CP assets/minecraft/shaders/core/rendertype_lightning.fsh; unzip -p $CP assets/minecraft/shaders/core/rendertype_lightning.vsh
