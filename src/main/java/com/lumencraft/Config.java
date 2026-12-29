@@ -12,14 +12,26 @@ import java.nio.file.Path;
 /** All settings. 1.0 means "100%". Saved to config/lumencraft.json. */
 public class Config {
     public boolean enabled = true;
+    /** Lets a new release refresh old saved looks. 0 = saved by 1.0.0. */
+    public int configVersion = 0;
+
+    // Color (full screen pass)
+    public float saturation = 1.35f;
+    public float exposure = 1.1f;
+    public float dreamyHaze = 0.2f;
+    public float softBloom = 0.5f;
+
+    // Shadows cast by torches and other lights
+    public float lightShadows = 0.7f;
+    public float shadowLights = 8f;
 
     // Lighting
-    public float brightness = 0.0f;
-    public float torchWarmth = 0.6f;
+    public float brightness = 0.25f;
+    public float torchWarmth = 0.5f;
     public float torchStrength = 0.3f;
-    public float caveDarkness = 0.35f;
-    public float moonlight = 0.5f;
-    public float contrast = 1.1f;
+    public float caveDarkness = 0.15f;
+    public float moonlight = 0.35f;
+    public float contrast = 1.05f;
 
     // Shadows
     public float cornerShadows = 1.15f;
@@ -28,13 +40,13 @@ public class Config {
     public float entityShadowSize = 1.1f;
 
     // Bloom
-    public float bloomStrength = 0.5f;
+    public float bloomStrength = 0.45f;
     public float bloomSize = 1.0f;
     public float bloomRange = 16f;
     public float bloomMaxLights = 96f;
 
     // Screen
-    public float vignette = 0.25f;
+    public float vignette = 0.1f;
     public float warmTint = 0.0f;
     public float coolTint = 0.0f;
     public float fogDistance = 1.0f;
@@ -49,6 +61,7 @@ public class Config {
     public float portalVolume = 1.0f;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final int CURRENT_VERSION = 2;
     private static Config instance;
 
     public static synchronized Config get() {
@@ -71,13 +84,36 @@ public class Config {
             if (Files.exists(path())) {
                 Config c = GSON.fromJson(Files.readString(path(), StandardCharsets.UTF_8), Config.class);
                 if (c != null) {
+                    if (c.configVersion < CURRENT_VERSION) {
+                        return c.upgraded();
+                    }
                     return c;
                 }
             }
         } catch (IOException | RuntimeException e) {
             System.err.println("[LumenCraft] Could not read settings, using defaults: " + e);
         }
-        return new Config();
+        return fresh();
+    }
+
+    public static Config fresh() {
+        Config c = new Config();
+        c.configVersion = CURRENT_VERSION;
+        return c;
+    }
+
+    /** New default looks, keeping the player's sound settings. */
+    private Config upgraded() {
+        Config c = fresh();
+        c.enabled = enabled;
+        c.rainVolume = rainVolume;
+        c.thunderVolume = thunderVolume;
+        c.footstepVolume = footstepVolume;
+        c.explosionVolume = explosionVolume;
+        c.caveVolume = caveVolume;
+        c.liquidVolume = liquidVolume;
+        c.portalVolume = portalVolume;
+        return c;
     }
 
     public void save() {
@@ -106,6 +142,11 @@ public class Config {
         c.warmTint = 0;
         c.coolTint = 0;
         c.fogDistance = 1;
+        c.saturation = 1;
+        c.exposure = 1;
+        c.dreamyHaze = 0;
+        c.softBloom = 0;
+        c.lightShadows = 0;
         return c;
     }
 

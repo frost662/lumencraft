@@ -9,7 +9,9 @@
     "EntityShadowMixin",
     "FogMixin",
     "HudMixin",
-    "SoundMixin"
+    "SoundMixin",
+    "ColorPassMixin",
+    "ShaderEffectAccessor"
   ],
   "injectors": { "defaultRequire": 1 }
 }

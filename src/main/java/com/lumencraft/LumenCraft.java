@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.resource.ResourceType;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
@@ -33,8 +34,15 @@ public class LumenCraft implements ClientModInitializer {
                 }
             }
             GlowRenderer.tick(client);
+            LightShadows.tick(client);
         });
 
-        WorldRenderEvents.AFTER_TRANSLUCENT.register(GlowRenderer::render);
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
+            LightShadows.render(context);
+            GlowRenderer.render(context);
+        });
+
+        ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES)
+                .registerReloadListener(new ColorPass.Reloader());
     }
 }

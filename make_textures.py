@@ -20,7 +20,9 @@ def make(path, size, pixel):
 
 def glow(x, y):
     d = math.hypot(x, y)
-    return (255, 255, 255, int(255 * max(0, 1 - d) ** 2.2))
+    edge = math.exp(-4.0)
+    v = max(0.0, (math.exp(-4.0 * d * d) - edge) / (1 - edge))
+    return (int(255 * v), int(255 * v), int(255 * v), 255)
 
 
 def vignette(x, y):

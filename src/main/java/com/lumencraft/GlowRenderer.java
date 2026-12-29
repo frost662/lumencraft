@@ -32,7 +32,8 @@ public final class GlowRenderer {
     private static World lastWorld;
     private static int timer;
 
-    private record Light(Vec3d pos, float r, float g, float b, float level, boolean solid, double distance) {
+    private record Light(Vec3d pos, float r, float g, float b, float level, boolean solid, double distance,
+                         BlockPos block) {
     }
 
     private GlowRenderer() {
@@ -45,7 +46,8 @@ public final class GlowRenderer {
             lights = new ArrayList<>();
             timer = 0;
         }
-        if (client.world == null || client.player == null || !c.enabled || c.bloomStrength <= 0) {
+        if (client.world == null || client.player == null || !c.enabled
+                || (c.bloomStrength <= 0 && c.lightShadows <= 0)) {
             lights = new ArrayList<>();
             return;
         }
@@ -80,13 +82,21 @@ public final class GlowRenderer {
                     Vec3d at = new Vec3d(pos.getX() + local.x, pos.getY() + local.y, pos.getZ() + local.z);
                     float[] rgb = color(name);
                     found.add(new Light(at, rgb[0], rgb[1], rgb[2], level / 15f,
-                            state.isOpaque(), x * x + y * y + z * z));
+                            state.isOpaque(), x * x + y * y + z * z, pos.toImmutable()));
                 }
             }
         }
         found.sort(Comparator.comparingDouble(Light::distance));
-        int max = Math.round(c.bloomMaxLights);
-        lights = found.size() > max ? new ArrayList<>(found.subList(0, max)) : found;
+        lights = found;
+    }
+
+    /** Positions of the closest light blocks, for casting shadows. */
+    static List<BlockPos> nearestLights(int count) {
+        List<BlockPos> result = new ArrayList<>();
+        for (int i = 0; i < Math.min(count, lights.size()); i++) {
+            result.add(lights.get(i).block);
+        }
+        return result;
     }
 
     private static float[] color(String name) {
@@ -118,7 +128,7 @@ public final class GlowRenderer {
         MatrixStack matrices = context.matrixStack();
 
         RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE);
+        RenderSystem.blendFunc(GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE);
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
@@ -129,7 +139,8 @@ public final class GlowRenderer {
         BufferBuilder buffer = Tessellator.getInstance().getBuffer();
         buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR_TEXTURE);
 
-        for (Light light : lights) {
+        int max = Math.min(lights.size(), Math.round(c.bloomMaxLights));
+        for (Light light : lights.subList(0, max)) {
             double dx = light.pos.x - eye.x;
             double dy = light.pos.y - eye.y;
             double dz = light.pos.z - eye.z;
@@ -141,18 +152,23 @@ public final class GlowRenderer {
             double pull = Math.min(light.solid ? 0.95 : 0.3, length - 0.3);
             double scale = (length - pull) / length;
             float size = (float) (0.5 + 0.7 * light.level) * c.bloomSize * (float) scale;
-            float alpha = Math.min(1f, 0.45f * c.bloomStrength * light.level);
+            float alpha = Math.min(1f, 0.3f * c.bloomStrength * light.level);
             // Fade out up close so it does not wash out the screen.
             alpha *= (float) Math.min(1.0, length / 3.0);
+
+            // Additive with the color scaled down, so the edge fades smoothly to nothing.
+            float r = light.r * alpha;
+            float g = light.g * alpha;
+            float b = light.b * alpha;
 
             matrices.push();
             matrices.translate(dx * scale, dy * scale, dz * scale);
             matrices.multiply(camera.getRotation());
             Matrix4f m = matrices.peek().getPositionMatrix();
-            buffer.vertex(m, -size, -size, 0).color(light.r, light.g, light.b, alpha).texture(0, 0).next();
-            buffer.vertex(m, -size, size, 0).color(light.r, light.g, light.b, alpha).texture(0, 1).next();
-            buffer.vertex(m, size, size, 0).color(light.r, light.g, light.b, alpha).texture(1, 1).next();
-            buffer.vertex(m, size, -size, 0).color(light.r, light.g, light.b, alpha).texture(1, 0).next();
+            buffer.vertex(m, -size, -size, 0).color(r, g, b, 1f).texture(0, 0).next();
+            buffer.vertex(m, -size, size, 0).color(r, g, b, 1f).texture(0, 1).next();
+            buffer.vertex(m, size, size, 0).color(r, g, b, 1f).texture(1, 1).next();
+            buffer.vertex(m, size, -size, 0).color(r, g, b, 1f).texture(1, 0).next();
             matrices.pop();
         }
 
