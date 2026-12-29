@@ -16,16 +16,12 @@ jobs:
           CP=$(find ~/.gradle .gradle -name 'minecraft-merged*deobf*.jar' | grep 26.4.1 | head -1)
           ALL=$(find ~/.gradle -name '*.jar' | tr '\n' ':')$CP
           R=net.minecraft.client.renderer
-          j(){ echo "=== $1"; javap -p -cp "$ALL" "$1" | grep -E "${2:-.}" | grep -v 'lambda\$' | head -${3:-50}; }
-          j com.mojang.blaze3d.pipeline.RenderPipeline; j 'com.mojang.blaze3d.pipeline.RenderPipeline$Builder'; j 'com.mojang.blaze3d.pipeline.RenderPipeline$Snippet'
-          j $R.pipeline.RenderPipelines 'Snippet|SNIPPET| register'
-          j com.mojang.renderpearl.api.pipeline.DepthStencilState; j com.mojang.renderpearl.api.pipeline.ColorTargetState; j com.mojang.blaze3d.pipeline.BlendFunction
-          j $R.rendertype.RenderType 'static|create'; j $R.rendertype.RenderSetup 'builder'; j "$R.rendertype.RenderSetup\$RenderSetupBuilder"
-          j $R.pipeline.RenderPipelines\$AdditiveVisualEffectParameters
-          j net.minecraft.world.level.chunk.LevelChunkSection 'maybeHas|hasOnlyAir|getBlockState'
-          j net.minecraft.world.level.chunk.LevelChunk 'getSection|getBlockState'
-          j net.minecraft.world.level.Level 'getChunk\(|getSectionIndex|getMinSectionY|getSectionsCount'
-          j net.minecraft.client.renderer.state.level.CameraRenderState
           javap -c -p -cp $CP $R.pipeline.RenderPipelines > rp.txt
-          for f in LIGHTNING DEBUG_QUADS DEBUG_FILLED_SNIPPET MATRICES_FOG_SNIPPET; do echo "--- $f"; n=$(grep -n "putstatic.*Field $f:" rp.txt | cut -d: -f1 | head -1); [ -n "$n" ] && sed -n "$((n-20)),${n}p" rp.txt | grep -E 'getstatic|invoke|iconst|fconst|ldc|putstatic'; done
-          echo '=== SODIUM'; curl -s 'https://api.modrinth.com/v2/project/sodium/version?game_versions=%5B%2226.4.1%22%5D&loaders=%5B%22fabric%22%5D' | jq -r '.[] | "\(.version_number) \(.date_published) \(.version_type)"' | head
+          grep -nE 'ldc.*(lightning|debug_quads|debug_filled)' rp.txt | cut -c1-200
+          for n in $(grep -nE 'ldc.*pipeline/(lightning|debug_quads|debug_filled_box)' rp.txt | cut -d: -f1); do echo "--- at $n"; sed -n "$((n-14)),$((n+45))p" rp.txt | grep -E 'getstatic|invoke|iconst|ldc|putstatic|new ' | sed 's/.*: //'; done
+          echo "=== register"; javap -p -cp $CP $R.pipeline.RenderPipelines | grep -E 'register|getStaticPipelines'
+          echo "=== layouts"; javap -p -cp $CP $R.BindGroupLayouts | head -30
+          echo "=== types"; javap -c -p -cp $CP $R.rendertype.RenderTypes > rt.txt; grep -n -E 'lambda\$static|LIGHTNING|DEBUG_QUADS|debugQuads|lightning' rt.txt | head -30
+          grep -B3 -A14 -E 'ldc.*String (lightning|debug_quads)$' rt.txt | sed 's/.*: //' | head -50
+          echo "=== blend"; BF=$(unzip -l $CP >/dev/null; for j in $(find ~/.gradle -name '*.jar'); do unzip -l $j 2>/dev/null | grep -o 'com/mojang/renderpearl/[^ ]*BlendFunction.class' && echo $j && break; done); echo "$BF"
+          javap -c -p -cp $ALL com.mojang.renderpearl.api.pipeline.BlendFunction | grep -E 'static final|getstatic|putstatic' | head -40
