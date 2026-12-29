@@ -9,6 +9,8 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
+import org.joml.Vector3f;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -17,15 +19,18 @@ import java.util.Map;
 /**
  * Real geometric shadows from block lights. For each nearby light, rays are traced from points on
  * the surrounding block faces back to the light; points that are blocked get darkened.
- * One light is rebuilt per tick so weak PCs do not stutter.
+ * New lights are built one per tick; existing ones are only refreshed now and then.
  */
 public final class LightShadows {
     private static final int RADIUS = 7;
-    private static final int CELLS = 4;
+    private static final int CELLS = 3;
+    /** Ticks between refreshes of an existing shadow, so block changes still show up. */
+    private static final int REFRESH = 8;
 
     private static Map<BlockPos, List<ShadowMath.Quad>> meshes = new HashMap<>();
     private static Level lastLevel;
     private static int next;
+    private static int wait;
 
     private LightShadows() {
     }
@@ -54,6 +59,10 @@ public final class LightShadows {
             }
         }
         if (target == null) {
+            if (--wait > 0) {
+                return;
+            }
+            wait = REFRESH;
             target = lights.get(Math.floorMod(next++, lights.size()));
         }
         meshes.put(target, build(client.level, target));
@@ -96,7 +105,20 @@ public final class LightShadows {
             return;
         }
         Vec3 eye = context.levelState().cameraRenderState.pos;
-        List<List<ShadowMath.Quad>> visible = new ArrayList<>(meshes.values());
+        var camera = context.levelState().cameraRenderState;
+        Vector3f forward = camera.orientation.transform(new Vector3f(0, 0, -1));
+        List<List<ShadowMath.Quad>> visible = new ArrayList<>();
+        meshes.forEach((light, mesh) -> {
+            double ahead = (light.getX() + 0.5 - eye.x) * forward.x + (light.getY() + 0.5 - eye.y) * forward.y
+                    + (light.getZ() + 0.5 - eye.z) * forward.z;
+            // A mesh entirely behind the camera is not worth sending to the GPU.
+            if (ahead > -RADIUS) {
+                visible.add(mesh);
+            }
+        });
+        if (visible.isEmpty()) {
+            return;
+        }
         float strength = Math.min(1f, c.lightShadows) * 0.9f;
 
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.debugQuads(),

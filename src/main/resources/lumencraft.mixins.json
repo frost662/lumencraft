@@ -12,7 +12,8 @@
     "GameRendererMixin",
     "PostChainAccessor",
     "PostPassAccessor",
-    "ShaderManagerAccessor"
+    "ShaderManagerAccessor",
+    "RenderTypeInvoker"
   ],
   "injectors": { "defaultRequire": 1 }
 }

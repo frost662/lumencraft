@@ -26,7 +26,7 @@ public class Config {
 
     // Shadows cast by torches and other lights
     public float lightShadows = 0.9f;
-    public float shadowLights = 8f;
+    public float shadowLights = 4f;
 
     // Lighting
     public float brightness = 0.3f;
@@ -46,7 +46,7 @@ public class Config {
     public float bloomStrength = 0.45f;
     public float bloomSize = 1.0f;
     public float bloomRange = 16f;
-    public float bloomMaxLights = 96f;
+    public float bloomMaxLights = 40f;
 
     // Screen
     public float vignette = 0.1f;
@@ -64,7 +64,7 @@ public class Config {
     public float portalVolume = 1.0f;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_VERSION = 3;
+    private static final int CURRENT_VERSION = 4;
     private static Config instance;
 
     public static synchronized Config get() {
@@ -87,8 +87,14 @@ public class Config {
             if (Files.exists(path())) {
                 Config c = GSON.fromJson(Files.readString(path(), StandardCharsets.UTF_8), Config.class);
                 if (c != null) {
-                    if (c.configVersion < CURRENT_VERSION) {
+                    if (c.configVersion < 3) {
                         return c.defaultLook();
+                    }
+                    if (c.configVersion < CURRENT_VERSION) {
+                        // 1.4 keeps your look and only lowers the two settings that cost frames.
+                        c.shadowLights = Math.min(c.shadowLights, 4f);
+                        c.bloomMaxLights = Math.min(c.bloomMaxLights, 40f);
+                        c.configVersion = CURRENT_VERSION;
                     }
                     return c;
                 }

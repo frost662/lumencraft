@@ -1,27 +1,41 @@
-name: Probe
+name: Game test
 on:
   push:
     branches: [test-26.4.1]
 jobs:
-  probe:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [new, old]
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - if: matrix.code == 'old'
+        run: |
+          rm -rf src/main
+          git checkout 3d576da -- src/main gradle.properties
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '25' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.9.4' }
-      - run: |
-          set +e
-          gradle compileJava --no-daemon -q
-          CP=$(find ~/.gradle .gradle -name 'minecraft-merged*deobf*.jar' | grep 26.4.1 | head -1)
-          ALL=$(find ~/.gradle -name '*.jar' | tr '\n' ':')$CP
-          R=net.minecraft.client.renderer
-          javap -c -p -cp $CP $R.pipeline.RenderPipelines > rp.txt
-          j(){ echo "=== $1"; javap -p -cp "$ALL" "$1" | grep -E "${2:-.}" | head -40; }
-          j net.minecraft.client.renderer.oit.OitStage
-          echo "=== lambdas"; for n in 54 60; do h=$(grep -E "^ *$n: #[0-9]+ REF" <(javap -v -p -cp $CP $R.rendertype.RenderTypes) -A8 | grep -oE 'lambda\$static\$[0-9]+' | head -1); echo "#$n $h"; awk -v m="$h(net" 'index($0,m){f=1} f{print} f&&/areturn/{exit}' rt.txt | sed 's/.*: //'; done
-          echo "=== finishDynamic"; awk '/finishDynamicPipeline\(com/{f=1} f{print} f&&/areturn/{exit}' rp.txt | grep -E 'finish|getstatic|invoke|if|areturn' | sed 's/.*: //'
-          echo "=== renderpipelines"; grep -nE 'public static.*(Function|Pipeline).*(lightning|LIGHTNING|DEBUG_QUADS|DEBUG)' <(javap -p -cp $CP $R.pipeline.RenderPipelines) | head -20
-          j $R.pipeline.RenderPipelines 'lightning|ebug|finish|register'
-          echo "=== shaders"; unzip -p $CP assets/minecraft/shaders/core/rendertype_lightning.fsh; unzip -p $CP assets/minecraft/shaders/core/rendertype_lightning.vsh
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-vulkan-drivers >/dev/null
+      - run: xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 gradle runClientGameTest --no-daemon --stacktrace > game.log 2>&1
+      - if: always()
+        run: |
+          grep -E 'TIMING|[Ss]odium' game.log | head -30
+          grep -nE 'lumencraft|LumenCraft|Mixin|Exception|ERROR|FAILED|Caused by|BUILD|error:' game.log | head -80; tail -20 game.log
+          pip install -q pillow
+          python3 - <<'PY'
+          import glob, base64, io
+          from PIL import Image
+          for f in sorted(glob.glob('**/screenshots/*.png', recursive=True)):
+              im = Image.open(f).convert('RGB').resize((640, 360))
+              b = io.BytesIO(); im.save(b, 'JPEG', quality=70)
+              s = base64.b64encode(b.getvalue()).decode()
+              name = f.split('/')[-1]
+              for i in range(0, len(s), 4000):
+                  print('SHOT', name, s[i:i+4000])
+          PY

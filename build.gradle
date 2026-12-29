@@ -5,7 +5,12 @@ plugins {
 version = "${project.mod_version}+mc26.4.1"
 group = 'com.lumencraft'
 
+repositories {
+    maven { url = 'https://api.modrinth.com/maven' }
+}
+
 dependencies {
+    runtimeOnly "maven.modrinth:sodium:mc26.4-0.9.4-fabric"
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
@@ -22,14 +27,4 @@ processResources {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 25
-}
-
-fabricApi {
-    configureTests {
-        createSourceSet = true
-        modId = 'lumencraft-test'
-        enableGameTests = false
-        enableClientGameTests = true
-        eula = true
-    }
 }
