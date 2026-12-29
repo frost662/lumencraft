@@ -12,6 +12,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.9.4' }
       - run: |
+          set +e
           gradle compileJava --no-daemon -q
           CP=$(find ~/.gradle .gradle -name 'minecraft-merged*deobf*.jar' | grep 26.4.1 | head -1)
           ALL=$(find ~/.gradle -name '*.jar' | tr '\n' ':')$CP
@@ -19,6 +20,8 @@ jobs:
           javap -c -p -cp $CP $R.pipeline.RenderPipelines > rp.txt
           grep -nE 'ldc.*(lightning|debug_quads|debug_filled)' rp.txt | cut -c1-200
           for n in $(grep -nE 'ldc.*pipeline/(lightning|debug_quads|debug_filled_box)' rp.txt | cut -d: -f1); do echo "--- at $n"; sed -n "$((n-14)),$((n+45))p" rp.txt | grep -E 'getstatic|invoke|iconst|ldc|putstatic|new ' | sed 's/.*: //'; done
+          echo "--- lightning"; sed -n 1500,1560p rp.txt | grep -E 'getstatic|invoke|iconst|ldc|putstatic|new ' | sed 's/.*: //'
+          for f in DEBUG_QUADS DEBUG_FILLED_SNIPPET DEBUG_FILLED; do n=$(grep -nE "putstatic.*Field $f.*:" rp.txt | head -1 | cut -d: -f1); echo "--- $f at $n"; [ -n "$n" ] && sed -n "$((n-22)),${n}p" rp.txt | grep -E 'getstatic|invoke|iconst|ldc|putstatic' | sed 's/.*: //'; done
           echo "=== register"; javap -p -cp $CP $R.pipeline.RenderPipelines | grep -E 'register|getStaticPipelines'
           echo "=== layouts"; javap -p -cp $CP $R.BindGroupLayouts | head -30
           echo "=== types"; javap -c -p -cp $CP $R.rendertype.RenderTypes > rt.txt; grep -n -E 'lambda\$static|LIGHTNING|DEBUG_QUADS|debugQuads|lightning' rt.txt | head -30
