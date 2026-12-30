@@ -22,6 +22,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.9.4' }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-vulkan-drivers >/dev/null
+      - run: xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 gradle runClientGameTest --no-daemon --stacktrace > game.log 2>&1
       - name: Inspect blend API (diagnostic)
         if: always()
         run: |
@@ -33,7 +34,6 @@ jobs:
               break
             fi
           done
-      - run: xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 gradle runClientGameTest --no-daemon --stacktrace > game.log 2>&1
       - if: always()
         run: |
           grep -E 'TIMING|[Ss]odium' game.log | head -30
