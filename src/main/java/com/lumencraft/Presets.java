@@ -21,6 +21,7 @@ public enum Presets {
         c.exposure = 1.15f;
         c.dreamyHaze = 0.9f;
         c.mist = 0.65f;
+        c.shadowTint = 0.6f;
         c.softBloom = 0.9f;
         c.shadowLift = 0.75f;
         c.sunWarmth = 0.3f;

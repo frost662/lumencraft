@@ -1,20 +1,20 @@
 package com.lumencraft;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.core.registries.BuiltInRegistries;
 
-/** Which blocks move in the wind, and how much each corner of them may move. */
+/** Which blocks move in the wind, how much, and which vertices belong to water. */
 public final class Sway {
+    /** True while Sodium builds water. Chunks are built on several threads, so this is per thread. */
+    public static final ThreadLocal<Boolean> FLUID = ThreadLocal.withInitial(() -> false);
+
     private Sway() {
     }
 
-    /**
-     * 0 to 31 for a corner at {@code height} (0 bottom, 1 top) inside its block. Plants stay rooted
-     * at the bottom; leaves move as a whole, and only a little, so no gaps open between them.
-     */
+    /** 0 to 15 for a corner at {@code height} (0 bottom, 1 top) inside its block. */
     public static int amount(BlockState state, float height) {
         Config c = Config.get();
         if (!c.enabled || !c.waving) {
@@ -36,22 +36,29 @@ public final class Sway {
         } else {
             return 0;
         }
-        return Math.round(31 * weight * Math.max(0, Math.min(1, c.wavingStrength)));
+        return Math.round(15 * weight * Math.max(0, Math.min(1, c.wavingStrength)));
     }
 
-    /** Adds the movement to Sodium's block shader. Text is patched at load time, not copied. */
-    public static String patchShader(String source) {
+    /**
+     * Vertex byte 18 holds: bits 0-2 material (Sodium), bits 3-6 wind amount, bit 7 water.
+     * Vertex shader: adds the wind and passes time and water to the fragment shader.
+     */
+    public static String patchVertex(String source) {
         String anchor = "vec3 position = (_vert_position + translation) - u_CameraOffset;";
-        if (!source.contains(anchor)) {
-            System.err.println("[LumenCraft] Waving foliage is off: this Sodium version has a different shader.");
+        if (!source.contains(anchor) || !source.contains("void main() {")) {
+            System.err.println("[LumenCraft] Waving foliage and water shimmer are off: this Sodium version has a different shader.");
             return source;
         }
-        // Every speed and wave length repeats exactly, so there are no seams between chunks or over time.
-        return source.replace(anchor, anchor + """
+        String out = source.replace("void main() {", "layout(location = 4) out vec4 v_lumenData;\n\nvoid main() {");
+        return out.replace(anchor, anchor + """
 
-                    float lumen_sway = float(_material_params >> 3u) / 31.0;
+                    float lumen_water = float((_material_params >> 7u) & 1u);
+                    float lumen_angle = float(u_CurrentTime % 12000) * (6.2831853 / 12000.0);
+                    v_lumenData = vec4((_vert_position + translation).x, (_vert_position + translation).z, lumen_water, lumen_angle);
+
+                    float lumen_sway = float((_material_params >> 3u) & 15u) / 15.0;
                     if (lumen_sway > 0.0) {
-                        float lumen_t = float(u_CurrentTime % 12000) * (6.2831853 / 12000.0);
+                        float lumen_t = lumen_angle;
                         vec3 lumen_p = _vert_position * (6.2831853 / 16.0);
                         float lumen_gust = 0.7 + 0.3 * sin(lumen_t * 2.0 + lumen_p.x + lumen_p.z);
                         position.x += lumen_sway * lumen_gust * (0.11 * sin(lumen_t * 5.0 + lumen_p.x * 3.0 + lumen_p.z * 2.0 + lumen_p.y)
@@ -60,5 +67,26 @@ public final class Sway {
                                 + 0.04 * sin(lumen_t * 11.0 + lumen_p.x * 5.0));
                     }
                 """);
+    }
+
+    /** Ripples and glints on water. Every frequency is a whole number, so the cycle repeats exactly. */
+    public static String patchFragment(String source) {
+        String anchor = "    fragColor = calculateFinalColor(color);";
+        if (!source.contains(anchor) || !source.contains("void main() {")) {
+            System.err.println("[LumenCraft] Water shimmer is off: this Sodium version has a different shader.");
+            return source;
+        }
+        String shimmer = """
+                    if (v_lumenData.z > 0.5) {
+                        float t = v_lumenData.w;
+                        vec2 p = v_lumenData.xy;
+                        float ripple = sin(p.x * 1.7 + t * 2.0) * sin(p.y * 1.9 - t * 3.0 + p.x * 0.6);
+                        float glint = pow(max(0.0, sin(p.x * 5.3 + p.y * 2.1 + t * 4.0) * sin(p.y * 4.7 - p.x * 1.3 - t * 5.0)), 6.0);
+                        color.rgb *= 1.0 + 0.06 * ripple;
+                        color.rgb += vec3(1.0, 0.97, 0.85) * glint * 0.4;
+                    }
+            """;
+        String out = source.replace("void main() {", "layout(location = 4) in vec4 v_lumenData;\n\nvoid main() {");
+        return out.replace(anchor, shimmer + anchor);
     }
 }

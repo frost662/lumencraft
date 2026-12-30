@@ -1,5 +1,6 @@
 package com.lumencraft.mixin.sodium;
 
+import com.lumencraft.Sway;
 import com.lumencraft.SwayVertex;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder.ChunkMeshBufferBuilder;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
@@ -11,8 +12,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
- * Sodium's vertex has five unused bits beside its material flags (byte 18 of 20). The movement
- * amount goes there.
+ * Sodium's vertex has a spare byte (byte 18 of 20) beside its material flags. The wind amount and the
+ * water flag are stored there.
  */
 @Mixin(value = ChunkMeshBufferBuilder.class, remap = false)
 public class MeshBufferMixin {
@@ -27,12 +28,12 @@ public class MeshBufferMixin {
                                   ChunkVertexEncoder.Vertex[] vertices, int section) {
         long end = encoder.write(ptr, material, vertices, section);
         if (stride == 20) {
+            boolean fluid = Sway.FLUID.get();
             for (int i = 0; i < 4; i++) {
-                int amount = ((SwayVertex) (Object) vertices[i]).lumencraft$sway();
-                if (amount != 0) {
-                    long at = ptr + i * 20L + 18;
-                    MemoryUtil.memPutByte(at, (byte) (MemoryUtil.memGetByte(at) & 7 | amount << 3));
-                }
+                int amount = fluid ? 0 : ((SwayVertex) (Object) vertices[i]).lumencraft$sway();
+                long at = ptr + i * 20L + 18;
+                int flags = MemoryUtil.memGetByte(at) & 7;
+                MemoryUtil.memPutByte(at, (byte) (flags | amount << 3 | (fluid ? 128 : 0)));
             }
         }
         return end;

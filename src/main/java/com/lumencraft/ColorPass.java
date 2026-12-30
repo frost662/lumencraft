@@ -39,7 +39,7 @@ public final class ColorPass {
     private static List<Float> values(Config c) {
         // Same order as the LumenSettings block in vibrant.fsh.
         return List.of(c.saturation, c.exposure, c.dreamyHaze, c.softBloom, c.shadowLift, c.sunWarmth,
-                c.contrast, c.vignette, c.warmTint, c.coolTint);
+                c.contrast, c.vignette, c.warmTint, c.coolTint, c.shadowTint);
     }
 
     private static Map<String, List<UniformValue>> uniforms(List<Float> values) {

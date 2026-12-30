@@ -20,7 +20,10 @@ public class ShaderSourceMixin {
                                            ShaderType type, ImmutableMap.Builder<?, ?> builder) throws IOException {
         String source = resource.readAllAsString();
         if (id.getNamespace().equals("sodium") && id.getPath().endsWith("block_layer_opaque.vsh")) {
-            return Sway.patchShader(source);
+            return Sway.patchVertex(source);
+        }
+        if (id.getNamespace().equals("sodium") && id.getPath().endsWith("block_layer_opaque.fsh")) {
+            return Sway.patchFragment(source);
         }
         return source;
     }
