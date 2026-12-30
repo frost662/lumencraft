@@ -1,0 +1,27 @@
+package com.lumencraft.mixin;
+
+import com.google.common.collect.ImmutableMap;
+import com.lumencraft.Sway;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
+import net.minecraft.client.renderer.ShaderManager;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.Resource;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
+
+import java.io.IOException;
+
+@Mixin(ShaderManager.class)
+public class ShaderSourceMixin {
+    @Redirect(method = "loadShader", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/server/packs/resources/Resource;readAllAsString()Ljava/lang/String;"))
+    private static String lumencraft$patch(Resource resource, Identifier id, Resource sameResource,
+                                           ShaderType type, ImmutableMap.Builder<?, ?> builder) throws IOException {
+        String source = resource.readAllAsString();
+        if (id.getNamespace().equals("sodium") && id.getPath().endsWith("block_layer_opaque.vsh")) {
+            return Sway.patchShader(source);
+        }
+        return source;
+    }
+}

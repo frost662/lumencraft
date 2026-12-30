@@ -4,6 +4,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -15,6 +19,10 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.List;
 
 /** Fake bloom: soft additive halos drawn over light-emitting blocks. */
@@ -35,6 +43,8 @@ public final class GlowRenderer {
     private static List<Light> lights = new ArrayList<>();
     private static Level lastLevel;
     private static int timer;
+    /** How much of each halo shows, 0 to 1. Changes gently so halos do not pop. */
+    private static final Map<BlockPos, Float> VISIBLE = new HashMap<>();
 
     private record Light(Vec3 pos, float r, float g, float b, float level, boolean solid, double distance,
                          BlockPos block) {
@@ -55,11 +65,29 @@ public final class GlowRenderer {
             lights = new ArrayList<>();
             return;
         }
-        if (--timer > 0) {
-            return;
+        if (--timer <= 0) {
+            timer = 20; // once a second is plenty
+            scan(client.level, client.player.blockPosition(), c);
         }
-        timer = 20; // once a second is plenty
-        scan(client.level, client.player.blockPosition(), c);
+        look(client, c);
+    }
+
+    private static void look(Minecraft client, Config c) {
+        Vec3 eye = client.gameRenderer.mainCamera().position();
+        int max = Math.min(lights.size(), Math.round(c.bloomMaxLights) * 2);
+        Set<BlockPos> present = new HashSet<>();
+        for (int i = 0; i < max; i++) {
+            Light light = lights.get(i);
+            present.add(light.block);
+            BlockHitResult hit = client.level.clip(new ClipContext(eye, light.pos, ClipContext.Block.VISUAL,
+                    ClipContext.Fluid.NONE, CollisionContext.empty()));
+            // Reaching the light's own block, or another lamp beside it, counts as seeing it.
+            boolean seen = hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(light.block)
+                    || client.level.getBlockState(hit.getBlockPos()).getLightEmission() >= 7;
+            float now = VISIBLE.getOrDefault(light.block, seen ? 1f : 0f);
+            VISIBLE.put(light.block, Math.max(0, Math.min(1, now + (seen ? 0.25f : -0.25f))));
+        }
+        VISIBLE.keySet().retainAll(present);
     }
 
     private static void scan(Level level, BlockPos center, Config c) {
@@ -163,7 +191,7 @@ public final class GlowRenderer {
             // Halos behind the camera cost vertices and are never seen.
             double ahead = (light.pos.x - eye.x) * forward.x + (light.pos.y - eye.y) * forward.y
                     + (light.pos.z - eye.z) * forward.z;
-            if (ahead > -2) {
+            if (ahead > 0 && VISIBLE.getOrDefault(light.block, 0f) > 0) {
                 visible.add(light);
                 if (visible.size() >= max) {
                     break;
@@ -189,7 +217,7 @@ public final class GlowRenderer {
                         float scale = (float) ((length - pull) / length);
                         float size = (0.5f + 0.7f * light.level) * sizeSetting * scale;
                         float alpha = Math.min(1f, 0.3f * strength * light.level)
-                                * (float) Math.min(1.0, length / 3.0);
+                                * (float) Math.min(1.0, length / 3.0) * VISIBLE.getOrDefault(light.block, 0f);
                         float cx = (float) dx * scale;
                         float cy = (float) dy * scale;
                         float cz = (float) dz * scale;

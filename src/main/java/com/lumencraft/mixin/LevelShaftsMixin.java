@@ -1,0 +1,36 @@
+package com.lumencraft.mixin;
+
+import com.lumencraft.SunShafts;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.resource.CrossFrameResourcePool;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.state.GameRenderState;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Runs between the world and the hand, while the depth buffer holds only the world. */
+@Mixin(GameRenderer.class)
+public class LevelShaftsMixin {
+    @Shadow
+    @Final
+    private RenderTarget mainRenderTarget;
+
+    @Shadow
+    @Final
+    private CrossFrameResourcePool resourcePool;
+
+    @Shadow
+    @Final
+    private GameRenderState gameRenderState;
+
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+            target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Z)V"))
+    private void lumencraft$shafts(CallbackInfo ci) {
+        SunShafts.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState,
+                gameRenderState.levelRenderState.skyRenderState);
+    }
+}

@@ -6,7 +6,7 @@
   "description": "Vibrant colors, soft glow and light shadows without shader packs. Press O for settings.",
   "environment": "client",
   "entrypoints": { "client": ["com.lumencraft.LumenCraft"] },
-  "mixins": ["lumencraft.mixins.json"],
+  "mixins": ["lumencraft.mixins.json", "lumencraft-sodium.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
     "fabric-api": "*",

@@ -10,13 +10,14 @@ import java.util.function.Consumer;
 
 /** Settings window. Changes show live behind it, except block shadows, which apply on close. */
 public class SettingsScreen extends Screen {
-    private static final String[] TABS = {"Presets", "Color", "Lighting", "Shadows", "Bloom", "Screen", "Sounds"};
+    private static final String[] TABS = {"Presets", "Color", "Lighting", "Shadows", "Bloom", "Screen", "Nature", "Sounds"};
     private static int tab = 0;
 
     private final Screen parent;
     private final float startCorner;
     private final float startFace;
     private final boolean startEnabled;
+    private final String startWaving;
     private int row;
 
     public SettingsScreen(Screen parent) {
@@ -26,12 +27,13 @@ public class SettingsScreen extends Screen {
         this.startCorner = c.cornerShadows;
         this.startFace = c.faceShading;
         this.startEnabled = c.enabled;
+        this.startWaving = c.waving + " " + c.wavingStrength;
     }
 
     @Override
     protected void init() {
         row = 0;
-        int tabWidth = Math.min(62, (width - 20) / TABS.length);
+        int tabWidth = Math.min(52, (width - 8) / TABS.length);
         int left = width / 2 - tabWidth * TABS.length / 2;
         for (int i = 0; i < TABS.length; i++) {
             int index = i;
@@ -95,6 +97,14 @@ public class SettingsScreen extends Screen {
                 percent("Cool tint", 0, 1, c.coolTint, v -> c.coolTint = v);
                 percent("Soft mist", 0, 1, c.mist, v -> c.mist = v);
                 percent("Fog distance", 0.5f, 1.5f, c.fogDistance, v -> c.fogDistance = v);
+            }
+            case 6 -> {
+                percent("Sun shafts (god rays)", 0, 1.5f, c.sunShafts, v -> c.sunShafts = v);
+                button("Waving foliage: " + (c.waving ? "ON" : "OFF"), width / 2 - 100, 50 + row++ * 22, 200, () -> {
+                    c.waving = !c.waving;
+                    rebuildWidgets();
+                });
+                percent("Waving strength", 0.1f, 1, c.wavingStrength, v -> c.wavingStrength = v);
             }
             default -> {
                 percent("Rain", 0, 2, c.rainVolume, v -> c.rainVolume = v);
@@ -204,7 +214,8 @@ public class SettingsScreen extends Screen {
         Config c = Config.get();
         c.save();
         boolean chunksChanged = c.cornerShadows != startCorner || c.faceShading != startFace
-                || c.enabled != startEnabled;
+                || c.enabled != startEnabled
+                || !startWaving.equals(Config.get().waving + " " + Config.get().wavingStrength);
         if (chunksChanged && minecraft.level != null) {
             minecraft.levelExtractor.allChanged();
         }
