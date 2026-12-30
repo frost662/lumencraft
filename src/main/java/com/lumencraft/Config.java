@@ -23,6 +23,8 @@ public class Config {
     public float shadowLift = 0.5f;
     public float sunWarmth = 0.4f;
     public float mist = 0.45f;
+    /** 0 = neutral shadow lift, 1 = lilac (the old look). */
+    public float shadowTint = 0f;
 
     // Sun shafts and moving plants
     public float sunShafts = 0.6f;

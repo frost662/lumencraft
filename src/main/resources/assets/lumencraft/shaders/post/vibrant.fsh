@@ -20,6 +20,7 @@ layout(std140) uniform LumenSettings {
     float Vignette;
     float WarmTint;
     float CoolTint;
+    float ShadowTint;
 };
 
 layout(location = 0) in vec2 texCoord;
@@ -55,7 +56,8 @@ void main() {
     // Dreamy haze: pastel highlights and slightly milky shadows.
     vec3 pastel = 1.0 - (1.0 - color) * (1.0 - Haze * vec3(0.22, 0.13, 0.20));
     color = mix(color, pastel, smoothstep(0.2, 0.9, light));
-    color = color * (1.0 - 0.07 * Haze) + 0.07 * Haze * vec3(0.85, 0.75, 0.95);
+    vec3 lift = mix(vec3(0.92, 0.92, 0.94), vec3(0.85, 0.75, 0.95), ShadowTint);
+    color = color * (1.0 - 0.07 * Haze) + 0.07 * Haze * lift;
 
     color = (color - 0.5) * Contrast + 0.5;
     color = mix(color, vec3(1.0, 0.55, 0.13), WarmTint * 0.16);
