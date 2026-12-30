@@ -23,17 +23,6 @@ jobs:
         with: { gradle-version: '9.9.4' }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-vulkan-drivers >/dev/null
       - run: xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 gradle runClientGameTest --no-daemon --stacktrace > game.log 2>&1
-      - name: Inspect blend API (diagnostic)
-        if: always()
-        run: |
-          for j in $(find ~/.gradle /home/runner/.gradle -name "*.jar" 2>/dev/null); do
-            if unzip -l "$j" 2>/dev/null | grep -q "renderpearl/api/pipeline/BlendFunction.class"; then
-              echo "JAR $j"; unzip -o -q "$j" 'com/mojang/renderpearl/api/pipeline/*' -d /tmp/rp
-              javap -p -constants /tmp/rp/com/mojang/renderpearl/api/pipeline/BlendFunction.class || true
-              ls /tmp/rp/com/mojang/renderpearl/api/pipeline/ | head -40
-              break
-            fi
-          done
       - if: always()
         run: |
           grep -E 'TIMING|[Ss]odium' game.log | head -30
