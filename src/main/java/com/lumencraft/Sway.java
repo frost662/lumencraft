@@ -83,7 +83,7 @@ public final class Sway {
                         float ripple = sin(p.x * 1.7 + t * 2.0) * sin(p.y * 1.9 - t * 3.0 + p.x * 0.6);
                         float glint = pow(max(0.0, sin(p.x * 5.3 + p.y * 2.1 + t * 4.0) * sin(p.y * 4.7 - p.x * 1.3 - t * 5.0)), 6.0);
                         color.rgb *= 1.0 + 0.06 * ripple;
-                        color.rgb += vec3(1.0, 0.97, 0.85) * glint * 0.4;
+                        color.rgb += vec3(1.0, 0.97, 0.85) * glint * 0.3;
                     }
             """;
         String out = source.replace("void main() {", "layout(location = 4) in vec4 v_lumenData;\n\nvoid main() {");
