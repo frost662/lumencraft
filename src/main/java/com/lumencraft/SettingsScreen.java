@@ -71,7 +71,12 @@ public class SettingsScreen extends Screen {
                 percent("Contrast", 0.8f, 1.4f, c.contrast, v -> c.contrast = v);
             }
             case 3 -> {
-                percent("Light shadows", 0, 1, c.lightShadows, v -> c.lightShadows = v);
+                button("Light shadows: " + (LightShadows.isOn() ? "ON" : "OFF"), width / 2 - 100,
+                        50 + row++ * 22, 200, () -> {
+                            LightShadows.toggle();
+                            rebuildWidgets();
+                        });
+                percent("Shadow darkness", 0, 1, c.lightShadows, v -> c.lightShadows = v);
                 number("Lights casting shadows", 1, 16, c.shadowLights, v -> c.shadowLights = v);
                 percent("Corner shadows", 0, 1.25f, c.cornerShadows, v -> c.cornerShadows = v);
                 percent("Block side shading", 0, 2, c.faceShading, v -> c.faceShading = v);

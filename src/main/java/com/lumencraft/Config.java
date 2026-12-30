@@ -25,8 +25,9 @@ public class Config {
     public float mist = 0.45f;
 
     // Shadows cast by torches and other lights
+    public boolean shadowsOn = true;
     public float lightShadows = 0.9f;
-    public float shadowLights = 4f;
+    public float shadowLights = 8f;
 
     // Lighting
     public float brightness = 0.3f;
@@ -64,7 +65,7 @@ public class Config {
     public float portalVolume = 1.0f;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_VERSION = 4;
+    private static final int CURRENT_VERSION = 5;
     private static Config instance;
 
     public static synchronized Config get() {
@@ -91,8 +92,8 @@ public class Config {
                         return c.defaultLook();
                     }
                     if (c.configVersion < CURRENT_VERSION) {
-                        // 1.4 keeps your look and only lowers the two settings that cost frames.
-                        c.shadowLights = Math.min(c.shadowLights, 4f);
+                        // Keep your look. Only the settings that changed meaning are updated.
+                        c.shadowLights = 8f;
                         c.bloomMaxLights = Math.min(c.bloomMaxLights, 40f);
                         c.configVersion = CURRENT_VERSION;
                     }
@@ -115,6 +116,7 @@ public class Config {
     public Config defaultLook() {
         Config c = fresh();
         c.enabled = enabled;
+        c.shadowsOn = shadowsOn;
         c.rainVolume = rainVolume;
         c.thunderVolume = thunderVolume;
         c.footstepVolume = footstepVolume;
