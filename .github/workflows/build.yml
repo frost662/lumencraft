@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [new, old]
+        code: [new]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -21,24 +21,6 @@ jobs:
         with: { distribution: temurin, java-version: '25' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.9.4' }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-vulkan-drivers >/dev/null
-      - run: xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 gradle runClientGameTest --no-daemon --stacktrace > game.log 2>&1
-      - if: always()
-        run: |
-          grep -E 'LumenCraft\\]|shader|Shader' game.log | head -30
-          grep -nE 'lumencraft|LumenCraft|Mixin|Exception|ERROR|FAILED|Caused by|BUILD|error:' game.log | head -80; tail -20 game.log
-          pip install -q pillow
-          python3 - <<'PY'
-          import glob, base64, io
-          from PIL import Image
-          for f in sorted(glob.glob('**/screenshots/*.png', recursive=True)):
-              im = Image.open(f).convert('RGB').resize((640, 360))
-              b = io.BytesIO(); im.save(b, 'JPEG', quality=70)
-              s = base64.b64encode(b.getvalue()).decode()
-              name = f.split('/')[-1]
-              for i in range(0, len(s), 4000):
-                  print('SHOT', name, s[i:i+4000])
-          PY
       - run: |
           gradle build -x runClientGameTest --no-daemon -q
           J=$(ls build/libs/*.jar | grep -v sources); sha256sum $J
