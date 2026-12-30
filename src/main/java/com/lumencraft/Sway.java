@@ -80,10 +80,12 @@ public final class Sway {
                     if (v_lumenData.z > 0.5) {
                         float t = v_lumenData.w;
                         vec2 p = v_lumenData.xy;
-                        float ripple = sin(p.x * 1.7 + t * 2.0) * sin(p.y * 1.9 - t * 3.0 + p.x * 0.6);
-                        float glint = pow(max(0.0, sin(p.x * 5.3 + p.y * 2.1 + t * 4.0) * sin(p.y * 4.7 - p.x * 1.3 - t * 5.0)), 6.0);
-                        color.rgb *= 1.0 + 0.06 * ripple;
-                        color.rgb += vec3(1.0, 0.97, 0.85) * glint * 0.3;
+                        // Two long, slow waves. Their overlap makes soft streaks, not dots.
+                        float wave1 = sin(p.x * 0.9 + t * 2.0 + sin(p.y * 0.7 - t * 3.0) * 1.5);
+                        float wave2 = sin(p.y * 1.3 - t * 3.0 + sin(p.x * 0.5 + t * 2.0) * 1.2);
+                        float streak = pow(max(0.0, 0.5 + 0.5 * wave1 * wave2), 14.0);
+                        color.rgb *= 1.0 + 0.05 * wave1 * wave2;
+                        color.rgb += vec3(0.85, 0.93, 1.0) * streak * 0.2;
                     }
             """;
         String out = source.replace("void main() {", "layout(location = 12) in vec4 v_lumenData;\n\nvoid main() {");
