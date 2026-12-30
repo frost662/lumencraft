@@ -66,7 +66,7 @@ public final class Reflections {
     /** The projection terms that turn a depth value back into a view-space position. */
     private static List<Float> settings(CameraRenderState camera) {
         Matrix4f p = camera.projectionMatrix;
-        return List.of(p.m00, p.m11, p.m22, p.m32, 0f, 0f, 0f, 0f);
+        return List.of(p.get(0, 0), p.get(1, 1), p.get(2, 2), p.get(2, 3), 0f, 0f, 0f, 0f);
     }
 
     private static Map<String, List<UniformValue>> uniforms(List<Float> values) {

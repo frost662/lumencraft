@@ -1,5 +1,6 @@
 package com.lumencraft.mixin;
 
+import com.lumencraft.Reflections;
 import com.lumencraft.SunShafts;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.CrossFrameResourcePool;
