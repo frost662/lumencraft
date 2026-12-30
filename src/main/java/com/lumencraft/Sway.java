@@ -98,7 +98,7 @@ public final class Sway {
                         color.rgb *= 0.94 + 0.1 * facing;
                         color.a = max(color.a, 0.8);
                     }
-"""
+            """;
         String out = source.replace("void main() {", "layout(location = 12) in vec4 v_lumenData;\nlayout(location = 13) in vec3 v_lumenView;\n\nvoid main() {");
         return out.replace(anchor, water + anchor);
     }
