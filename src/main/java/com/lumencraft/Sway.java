@@ -49,7 +49,7 @@ public final class Sway {
             System.err.println("[LumenCraft] Waving foliage and water shimmer are off: this Sodium version has a different shader.");
             return source;
         }
-        String out = source.replace("void main() {", "layout(location = 4) out vec4 v_lumenData;\n\nvoid main() {");
+        String out = source.replace("void main() {", "layout(location = 12) out vec4 v_lumenData;\n\nvoid main() {");
         return out.replace(anchor, anchor + """
 
                     float lumen_water = float((_material_params >> 7u) & 1u);
@@ -86,7 +86,7 @@ public final class Sway {
                         color.rgb += vec3(1.0, 0.97, 0.85) * glint * 0.3;
                     }
             """;
-        String out = source.replace("void main() {", "layout(location = 4) in vec4 v_lumenData;\n\nvoid main() {");
+        String out = source.replace("void main() {", "layout(location = 12) in vec4 v_lumenData;\n\nvoid main() {");
         return out.replace(anchor, shimmer + anchor);
     }
 }
