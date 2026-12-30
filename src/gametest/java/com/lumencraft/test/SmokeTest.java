@@ -1,5 +1,6 @@
 package com.lumencraft.test;
 
+import com.lumencraft.Config;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -21,6 +22,14 @@ public class SmokeTest implements FabricClientGameTest {
             world.getServer().runCommand(at + "fill ~2 ~ ~4 ~4 ~2 ~4 stone_bricks");
             context.waitTicks(60);
             context.takeScreenshot("wall");
+            // Exaggerated glow, seen from a low angle, to show where a halo ends.
+            world.getServer().runCommand(at + "tp @s ~ ~ ~ 0 12");
+            context.runOnClient(client -> {
+                Config.get().bloomStrength = 1.5f;
+                Config.get().bloomSize = 2.2f;
+            });
+            context.waitTicks(30);
+            context.takeScreenshot("strong");
         }
     }
 }
