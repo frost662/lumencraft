@@ -49,12 +49,13 @@ public final class Sway {
             System.err.println("[LumenCraft] Waving foliage and water shimmer are off: this Sodium version has a different shader.");
             return source;
         }
-        String out = source.replace("void main() {", "layout(location = 12) out vec4 v_lumenData;\n\nvoid main() {");
+        String out = source.replace("void main() {", "layout(location = 12) out vec4 v_lumenData;\nlayout(location = 13) out vec3 v_lumenView;\n\nvoid main() {");
         return out.replace(anchor, anchor + """
 
                     float lumen_water = float((_material_params >> 7u) & 1u);
                     float lumen_angle = float(u_CurrentTime % 12000) * (6.2831853 / 12000.0);
                     v_lumenData = vec4((_vert_position + translation).x, (_vert_position + translation).z, lumen_water, lumen_angle);
+                    v_lumenView = -position;
 
                     float lumen_sway = float((_material_params >> 3u) & 15u) / 15.0;
                     if (lumen_sway > 0.0) {
@@ -69,26 +70,36 @@ public final class Sway {
                 """);
     }
 
-    /** Ripples and glints on water. Every frequency is a whole number, so the cycle repeats exactly. */
+    /**
+     * Water: reflects the sky where the surface is seen at a shallow angle, and slow waves tilt the
+     * surface so the reflection moves. Every frequency is a whole number, so the cycle repeats exactly.
+     */
     public static String patchFragment(String source) {
         String anchor = "    fragColor = calculateFinalColor(color);";
         if (!source.contains(anchor) || !source.contains("void main() {")) {
             System.err.println("[LumenCraft] Water shimmer is off: this Sodium version has a different shader.");
             return source;
         }
-        String shimmer = """
+        String water = """
                     if (v_lumenData.z > 0.5) {
                         float t = v_lumenData.w;
                         vec2 p = v_lumenData.xy;
-                        // Two long, slow waves. Their overlap makes soft streaks, not dots.
-                        float wave1 = sin(p.x * 0.9 + t * 2.0 + sin(p.y * 0.7 - t * 3.0) * 1.5);
-                        float wave2 = sin(p.y * 1.3 - t * 3.0 + sin(p.x * 0.5 + t * 2.0) * 1.2);
-                        float streak = pow(max(0.0, 0.5 + 0.5 * wave1 * wave2), 14.0);
-                        color.rgb *= 1.0 + 0.05 * wave1 * wave2;
-                        color.rgb += vec3(0.85, 0.93, 1.0) * streak * 0.2;
+                        float w1 = cos(p.x * 0.9 + p.y * 0.4 + t * 2.0);
+                        float w2 = cos(p.y * 1.1 - p.x * 0.5 - t * 3.0);
+                        float w3 = cos((p.x + p.y) * 2.3 + t * 5.0);
+                        vec2 slope = vec2(0.5 * w1 + 0.25 * w3, 0.5 * w2 - 0.25 * w3) * 0.12;
+                        vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
+                        vec3 view = normalize(v_lumenView + vec3(0.000001));
+                        float facing = max(dot(normal, view), 0.0);
+                        // Grazing angles reflect the sky; looking straight down shows the water itself.
+                        float fresnel = pow(1.0 - facing, 3.0);
+                        vec3 sky = mix(u_FogColor.rgb, vec3(0.78, 0.9, 1.0), 0.6);
+                        color.rgb = mix(color.rgb, sky, clamp(fresnel * 0.75, 0.0, 0.75));
+                        color.rgb *= 0.94 + 0.1 * facing;
+                        color.a = max(color.a, 0.8);
                     }
-            """;
-        String out = source.replace("void main() {", "layout(location = 12) in vec4 v_lumenData;\n\nvoid main() {");
-        return out.replace(anchor, shimmer + anchor);
+"""
+        String out = source.replace("void main() {", "layout(location = 12) in vec4 v_lumenData;\nlayout(location = 13) in vec3 v_lumenView;\n\nvoid main() {");
+        return out.replace(anchor, water + anchor);
     }
 }

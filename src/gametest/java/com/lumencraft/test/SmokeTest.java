@@ -20,6 +20,11 @@ public class SmokeTest implements FabricClientGameTest {
             context.takeScreenshot("water1");
             context.waitTicks(17);
             context.takeScreenshot("water2");
+            world.getServer().runCommand(at + "tp @s ~ ~ ~ 0 55");
+            context.waitTicks(60);
+            context.takeScreenshot("down1");
+            context.waitTicks(17);
+            context.takeScreenshot("down2");
 
             context.runOnClient(client -> Config.get().shadowTint = 0.6f);
             context.waitTicks(20);
