@@ -9,14 +9,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [new]
+        code: [new, old]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - if: matrix.code == 'old'
         run: |
           rm -rf src/main
-          git checkout f549e5e9d78e2c9595ffba5944c8528ab249d1d0 -- src/main gradle.properties
+          git checkout 454435f6bd890a6ff057b97081d675156917ad41 -- src/main gradle.properties
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '25' }
       - uses: gradle/actions/setup-gradle@v4
