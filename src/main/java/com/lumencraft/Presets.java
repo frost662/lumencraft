@@ -70,6 +70,8 @@ public enum Presets {
         // Keeps the free color and lighting changes, drops everything that costs frames.
         c.softBloom = 0f;
         c.lightShadows = 0f;
+        c.sunShafts = 0f;
+        c.waving = false;
         c.bloomStrength = 0.35f;
         c.bloomRange = 10f;
         c.bloomMaxLights = 32f;

@@ -24,6 +24,11 @@ public class Config {
     public float sunWarmth = 0.4f;
     public float mist = 0.45f;
 
+    // Sun shafts and moving plants
+    public float sunShafts = 0.6f;
+    public boolean waving = true;
+    public float wavingStrength = 0.6f;
+
     // Shadows cast by torches and other lights
     public boolean shadowsOn = true;
     public float lightShadows = 0.9f;
@@ -161,6 +166,8 @@ public class Config {
         c.sunWarmth = 0;
         c.mist = 0;
         c.lightShadows = 0;
+        c.sunShafts = 0;
+        c.waving = false;
         return c;
     }
 

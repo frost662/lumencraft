@@ -52,7 +52,10 @@ public class LumenCraft implements ClientModInitializer {
         });
 
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("color_pass"),
-                (ResourceManagerReloadListener) manager -> ColorPass.reset());
+                (ResourceManagerReloadListener) manager -> {
+                    ColorPass.reset();
+                    SunShafts.reset();
+                });
 
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
             LightShadows.submit(context);

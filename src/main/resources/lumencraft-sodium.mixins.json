@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "package": "com.lumencraft.mixin.sodium",
+  "plugin": "com.lumencraft.mixin.sodium.SodiumPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["VertexMixin", "BlockRendererMixin", "MeshBufferMixin", "RegionTimeMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

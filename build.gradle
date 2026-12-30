@@ -6,10 +6,14 @@ version = "${project.mod_version}+mc26.4.1"
 group = 'com.lumencraft'
 
 repositories {
-    maven { url = 'https://api.modrinth.com/maven' }
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
 }
 
 dependencies {
+    // Only needed to compile the Sodium hooks. The mod also runs without Sodium.
     compileOnly "maven.modrinth:sodium:mc26.4-0.9.4-fabric"
     runtimeOnly "maven.modrinth:sodium:mc26.4-0.9.4-fabric"
     minecraft "com.mojang:minecraft:${project.minecraft_version}"

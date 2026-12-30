@@ -13,7 +13,9 @@
     "PostChainAccessor",
     "PostPassAccessor",
     "ShaderManagerAccessor",
-    "RenderTypeInvoker"
+    "RenderTypeInvoker",
+    "LevelShaftsMixin",
+    "ShaderSourceMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }
