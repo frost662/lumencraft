@@ -106,6 +106,10 @@ public class SettingsScreen extends Screen {
                     rebuildWidgets();
                 });
                 percent("Waving strength", 0.1f, 1, c.wavingStrength, v -> c.wavingStrength = v);
+                button("Water reflections (costs FPS): " + (c.reflections ? "ON" : "OFF"), width / 2 - 100, 50 + row++ * 22, 200, () -> {
+                    c.reflections = !c.reflections;
+                    rebuildWidgets();
+                });
             }
             default -> {
                 percent("Rain", 0, 2, c.rainVolume, v -> c.rainVolume = v);

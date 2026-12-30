@@ -96,7 +96,7 @@ public final class Sway {
                         vec3 sky = mix(u_FogColor.rgb, vec3(0.78, 0.9, 1.0), 0.6);
                         color.rgb = mix(color.rgb, sky, clamp(fresnel * 0.75, 0.0, 0.75));
                         color.rgb *= 0.94 + 0.1 * facing;
-                        color.a = max(color.a, 0.8);
+                        color.a = 0.8; // marks water for the reflection pass
                     }
             """;
         String out = source.replace("void main() {", "layout(location = 12) in vec4 v_lumenData;\nlayout(location = 13) in vec3 v_lumenView;\n\nvoid main() {");

@@ -29,6 +29,7 @@ public class Config {
     // Sun shafts and moving plants
     public float sunShafts = 0.6f;
     public boolean waving = true;
+    public boolean reflections = false;
     public float wavingStrength = 0.6f;
 
     // Shadows cast by torches and other lights
