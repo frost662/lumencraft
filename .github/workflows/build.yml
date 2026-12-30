@@ -16,12 +16,8 @@ jobs:
           gradle compileJava --no-daemon -q
           CP=$(find ~/.gradle .gradle -name 'minecraft-merged*deobf*.jar' | grep 26.4.1 | head -1)
           R=net.minecraft.client.renderer
-          j(){ echo "=== $1"; javap -p -cp $CP "$1" | grep -E "${2:-.}" | grep -v 'lambda\$' | head -${3:-60}; }
-          j $R.ShaderManager 'get|String|Source|prepare|apply|load'
-          j $R.state.level.SkyRenderState
-          j $R.state.level.LevelRenderState 'sky|camera|public'
-          j $R.GameRenderer 'render|Post|Hand|depth|Depth'
-          echo '=== order'; javap -c -p -cp $CP $R.GameRenderer | awk '/public void render(Level)?\(.*DeltaTracker/{f=1} f&&/(invoke|clearDepth)/{print} f&&/return$/{exit}' | sed 's/.*\/\/[A-Za-z]* //' | cut -c1-170 | head -90
-          echo '=== methods'; javap -p -cp $CP $R.GameRenderer | grep -E ' (public|private) [^=]*\(' | cut -c1-200
-          j $R.LevelRenderer 'public void render|clearDepth|getDepth'
-          S=$(find ~/.gradle -name '*.jar' | grep -i sodium | head -3); echo "=== sodium jar $S"; for s in $S; do unzip -l $s | grep -E 'BlockRenderer.class|CompactChunkVertex|RenderRegion.class|SodiumTerrainPipelines|META-INF/jars' | awk '{print $4}'; done
+          dump(){ javap -c -p -cp $CP "$1" | awk -v m="$2" 'index($0,m){f=1} f&&/(invoke|getfield|getstatic)/{print} f&&/^ *[0-9]+: [a-z]*return$/{exit}' | sed 's/^ *[0-9]*: //; s/#[0-9, ]*\/\/ [A-Za-z]* //' | cut -c1-190; }
+          echo "=== loadShader"; dump $R.ShaderManager 'void loadShader('
+          echo "=== render"; dump $R.GameRenderer 'public void render();'
+          echo "=== renderLevel"; dump $R.GameRenderer 'public void renderLevel();'
+          echo "=== depth"; dump com.mojang.renderpearl.api.pipeline.DepthStencilState 'static {}' 
