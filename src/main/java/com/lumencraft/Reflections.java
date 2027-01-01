@@ -1,6 +1,7 @@
 package com.lumencraft;
 
 import com.lumencraft.mixin.PostChainAccessor;
+import com.lumencraft.mixin.PostPassAccessor;
 import com.lumencraft.mixin.ShaderManagerAccessor;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
@@ -12,6 +13,7 @@ import net.minecraft.client.renderer.UniformValue;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,9 +22,9 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Screen-space reflections on water. Water pixels carry a marker in the alpha channel (see
- * PipelineAlphaMixin and Sway). For those pixels the pass walks the reflected view ray through the
- * depth buffer and takes the color it hits, mixed in by the Fresnel angle. Off by default.
+ * Screen-space reflections. Water (marked in alpha, see PipelineAlphaMixin and Sway) always
+ * reflects. Solid ground that faces up gets a wet sheen while it rains. Each pixel walks the
+ * reflected view ray through the depth buffer and takes the color it hits. Off by default.
  */
 public final class Reflections {
     private static final Identifier SCREEN_VERTEX = Identifier.withDefaultNamespace("core/screentriangle");
@@ -42,31 +44,46 @@ public final class Reflections {
         failed = false;
     }
 
-    public static void render(RenderTarget main, GraphicsResourceAllocator allocator, CameraRenderState camera) {
+    public static void render(RenderTarget main, GraphicsResourceAllocator allocator, CameraRenderState camera, float rain) {
         Config c = Config.get();
         if (failed || !c.enabled || !c.reflections) {
             return;
         }
-        List<Float> wanted = settings(camera);
+        List<Float> wanted = settings(camera, rain);
         try {
-            if (chain == null || !wanted.equals(applied)) {
-                if (chain != null) {
-                    chain.close();
-                }
+            if (chain == null) {
                 chain = load(wanted);
-                applied = wanted;
+            } else if (!wanted.equals(applied)) {
+                update(wanted);
             }
+            applied = wanted;
             chain.process(main, allocator);
         } catch (Exception e) {
-            System.err.println("[LumenCraft] Water reflections turned off, this PC could not run them: " + e);
+            System.err.println("[LumenCraft] Reflections turned off, this PC could not run them: " + e);
             failed = true;
         }
     }
 
-    /** The projection terms that turn a depth value back into a view-space position. */
-    private static List<Float> settings(CameraRenderState camera) {
+    /**
+     * Projection terms that turn a depth value back into a view-space position, which way the
+     * depth buffer is scaled (found from the far plane), where world up points in view space, and rain.
+     */
+    private static List<Float> settings(CameraRenderState camera, float rain) {
         Matrix4f p = camera.projectionMatrix;
-        return List.of(p.get(0, 0), p.get(1, 1), p.get(2, 2), p.get(2, 3), 0f, 0f, 0f, 0f);
+        float a = p.get(2, 2);
+        float b = p.get(3, 2);
+        float far = camera.depthFar > 1f ? camera.depthFar : 1000f;
+        // Sky is stored as 0, which is the far plane. Its NDC z is about -1 (GL range) or 0 (0..1 range).
+        float ndcFar = (b - a * far) / far;
+        float mode = Math.abs(ndcFar) < 0.5f ? 1f : 0f;
+        Vector4f up = new Vector4f(0f, 1f, 0f, 0f);
+        camera.viewRotationMatrix.transform(up);
+        return List.of(p.get(0, 0), p.get(1, 1), a, b, mode,
+                round(up.x), round(up.y), round(up.z), round(Math.max(0f, Math.min(1f, rain))), 0f, 0f, 0f);
+    }
+
+    private static float round(float v) {
+        return Math.round(v * 256f) / 256f;
     }
 
     private static Map<String, List<UniformValue>> uniforms(List<Float> values) {
@@ -93,5 +110,17 @@ public final class Reflections {
         return PostChain.load(config, Minecraft.getInstance().getTextureManager(),
                 Set.of(PostChain.MAIN_TARGET_ID), LumenCraft.id("reflections"),
                 access.lumencraft$projection(), access.lumencraft$projectionBuffer());
+    }
+
+    /** Changes the uniforms of the running pass without rebuilding the chain. */
+    private static void update(List<Float> values) {
+        PostChainAccessor access = (PostChainAccessor) chain;
+        List<PostPass> passes = new ArrayList<>(access.lumencraft$passes());
+        PostPass old = passes.get(0);
+        PostPassAccessor parts = (PostPassAccessor) old;
+        passes.set(0, new PostPass(parts.lumencraft$pipeline(), parts.lumencraft$output(),
+                uniforms(values), parts.lumencraft$inputs()));
+        access.lumencraft$setPasses(List.copyOf(passes));
+        old.close();
     }
 }

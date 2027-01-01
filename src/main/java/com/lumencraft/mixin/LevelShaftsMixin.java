@@ -31,7 +31,8 @@ public class LevelShaftsMixin {
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
             target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Z)V"))
     private void lumencraft$shafts(CallbackInfo ci) {
-        Reflections.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState);
+        Reflections.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState,
+                1f - gameRenderState.levelRenderState.skyRenderState.rainBrightness);
         SunShafts.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState,
                 gameRenderState.levelRenderState.skyRenderState);
     }

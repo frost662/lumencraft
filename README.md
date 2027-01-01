@@ -1,4 +1,4 @@
-# LumenCraft 1.9.0 (Minecraft Java 26.4.1, Fabric)
+# LumenCraft 1.10.0 (Minecraft Java 26.4.1, Fabric)
 
 Better-looking lighting without shader packs. Press **O** in game for the settings window.
 
@@ -24,7 +24,7 @@ and download **lumencraft-mc26.4.1**. Use the jar that does not end in `-sources
 ## Install
 1. Install Java 25 and Fabric Loader 0.20.1 or newer for Minecraft 26.4.1.
 2. Put these in your `.minecraft/mods` folder:
-   - `lumencraft-1.9.0+mc26.4.1.jar`
+   - `lumencraft-1.10.0+mc26.4.1.jar`
    - Fabric API `0.170.1+26.4.1` or newer
 
 ## Notes
@@ -32,7 +32,7 @@ and download **lumencraft-mc26.4.1**. Use the jar that does not end in `-sources
 - For corner shadows, turn Smooth Lighting on. For mob shadows, turn Entity Shadows on.
 - Press **K** to turn light shadows on or off.
 - Sun shafts, waving foliage, water waves and water reflections are in the **Nature** tab. Waving foliage, water waves and reflections need Sodium. Water waves are real geometry: the surface rises and falls.
-- Water reflections are off by default because they cost FPS. They reflect what is on screen, so they show blocks and sky, not things behind the camera.
+- Water reflections are off by default because they cost FPS. While it rains, upward-facing ground also gets a wet reflective sheen (same toggle). They reflect what is on screen, so they show blocks and sky, not things behind the camera.
 - **Shadow tint** (Color tab) sets the lilac in shadows. It is off by default; the Dreamy Pink preset turns it on.
 - Sun shafts and waving foliage are in the **Nature** tab. Waving foliage needs Sodium.
 - Light shadows only come from full blocks. Stairs, slabs, fences and mobs do not cast them.
