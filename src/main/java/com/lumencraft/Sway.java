@@ -43,18 +43,39 @@ public final class Sway {
      * Vertex byte 18 holds: bits 0-2 material (Sodium), bits 3-6 wind amount, bit 7 water.
      * Vertex shader: adds the wind and passes time and water to the fragment shader.
      */
+    /** Shared wave function, same in the vertex and fragment shaders: height and its x/z slope. */
+    private static final String WAVE_GLSL = """
+        vec3 lumenWave(vec2 p, float t) {
+            float a = p.x * 0.9 + p.y * 0.4 + t * 2.0;
+            float b = p.y * 1.1 - p.x * 0.5 - t * 3.0;
+            float c = (p.x + p.y) * 2.3 + t * 5.0;
+            float h = 0.035 * sin(a) + 0.025 * sin(b) + 0.012 * sin(c);
+            float dx = 0.0315 * cos(a) - 0.0125 * cos(b) + 0.0276 * cos(c);
+            float dz = 0.014 * cos(a) + 0.0275 * cos(b) + 0.0276 * cos(c);
+            return vec3(h, dx, dz);
+        }
+        """;
+
     public static String patchVertex(String source) {
         String anchor = "vec3 position = (_vert_position + translation) - u_CameraOffset;";
         if (!source.contains(anchor) || !source.contains("void main() {")) {
-            System.err.println("[LumenCraft] Waving foliage and water shimmer are off: this Sodium version has a different shader.");
+            System.err.println("[LumenCraft] Waving foliage and water waves are off: this Sodium version has a different shader.");
             return source;
         }
-        String out = source.replace("void main() {", "layout(location = 12) out vec4 v_lumenData;\nlayout(location = 13) out vec3 v_lumenView;\n\nvoid main() {");
+        String out = source.replace("void main() {", WAVE_GLSL + "\nlayout(location = 12) out vec4 v_lumenData;\nlayout(location = 13) out vec3 v_lumenView;\n\nvoid main() {");
         return out.replace(anchor, anchor + """
 
                     float lumen_water = float((_material_params >> 7u) & 1u);
                     float lumen_angle = float(u_CurrentTime % 12000) * (6.2831853 / 12000.0);
-                    v_lumenData = vec4((_vert_position + translation).x, (_vert_position + translation).z, lumen_water, lumen_angle);
+                    vec3 lumen_world = _vert_position + translation;
+                    vec2 lumen_xz = lumen_world.xz;
+                    v_lumenData = vec4(lumen_xz.x, lumen_xz.y, lumen_water, lumen_angle);
+                    if (lumen_water > 0.5) {
+                        // Real geometry: the surface rises and falls. Bottom vertices (whole block
+                        // heights) stay put so the water never sinks through the floor.
+                        float lumen_lift = smoothstep(0.02, 0.3, fract(lumen_world.y));
+                        position.y += lumen_lift * lumenWave(lumen_xz, lumen_angle).x;
+                    }
                     v_lumenView = -position;
 
                     float lumen_sway = float((_material_params >> 3u) & 15u) / 15.0;
@@ -71,35 +92,30 @@ public final class Sway {
     }
 
     /**
-     * Water: reflects the sky where the surface is seen at a shallow angle, and slow waves tilt the
-     * surface so the reflection moves. Every frequency is a whole number, so the cycle repeats exactly.
+     * Water surface shading. The normal comes from the same wave the vertices move by, so the
+     * light and reflection follow the real shape. Grazing angles reflect the sky; looking down
+     * shows the water's own color.
      */
     public static String patchFragment(String source) {
         String anchor = "    fragColor = calculateFinalColor(color);";
         if (!source.contains(anchor) || !source.contains("void main() {")) {
-            System.err.println("[LumenCraft] Water shimmer is off: this Sodium version has a different shader.");
+            System.err.println("[LumenCraft] Water shading is off: this Sodium version has a different shader.");
             return source;
         }
         String water = """
                     if (v_lumenData.z > 0.5) {
-                        float t = v_lumenData.w;
-                        vec2 p = v_lumenData.xy;
-                        float w1 = cos(p.x * 0.9 + p.y * 0.4 + t * 2.0);
-                        float w2 = cos(p.y * 1.1 - p.x * 0.5 - t * 3.0);
-                        float w3 = cos((p.x + p.y) * 2.3 + t * 5.0);
-                        vec2 slope = vec2(0.5 * w1 + 0.25 * w3, 0.5 * w2 - 0.25 * w3) * 0.12;
-                        vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
+                        vec3 wave = lumenWave(v_lumenData.xy, v_lumenData.w);
+                        vec3 normal = normalize(vec3(-wave.y, 1.0, -wave.z));
                         vec3 view = normalize(v_lumenView + vec3(0.000001));
                         float facing = max(dot(normal, view), 0.0);
-                        // Grazing angles reflect the sky; looking straight down shows the water itself.
-                        float fresnel = pow(1.0 - facing, 3.0);
+                        float fresnel = pow(1.0 - facing, 4.0);
                         vec3 sky = mix(u_FogColor.rgb, vec3(0.78, 0.9, 1.0), 0.6);
-                        color.rgb = mix(color.rgb, sky, clamp(fresnel * 0.75, 0.0, 0.75));
-                        color.rgb *= 0.94 + 0.1 * facing;
+                        color.rgb *= 0.9 + 0.1 * facing;
+                        color.rgb = mix(color.rgb, sky, clamp(fresnel * 0.8, 0.0, 0.8));
                         color.a = 0.8; // marks water for the reflection pass
                     }
             """;
-        String out = source.replace("void main() {", "layout(location = 12) in vec4 v_lumenData;\nlayout(location = 13) in vec3 v_lumenView;\n\nvoid main() {");
+        String out = source.replace("void main() {", WAVE_GLSL + "\nlayout(location = 12) in vec4 v_lumenData;\nlayout(location = 13) in vec3 v_lumenView;\n\nvoid main() {");
         return out.replace(anchor, water + anchor);
     }
 }
