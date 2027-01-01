@@ -49,9 +49,9 @@ public final class Sway {
             float a = p.x * 0.9 + p.y * 0.4 + t * 2.0;
             float b = p.y * 1.1 - p.x * 0.5 - t * 3.0;
             float c = (p.x + p.y) * 2.3 + t * 5.0;
-            float h = 0.035 * sin(a) + 0.025 * sin(b) + 0.012 * sin(c);
-            float dx = 0.0315 * cos(a) - 0.0125 * cos(b) + 0.0276 * cos(c);
-            float dz = 0.014 * cos(a) + 0.0275 * cos(b) + 0.0276 * cos(c);
+            float h = 0.09 * sin(a) + 0.065 * sin(b) + 0.03 * sin(c);
+            float dx = 0.081 * cos(a) - 0.0325 * cos(b) + 0.069 * cos(c);
+            float dz = 0.036 * cos(a) + 0.0715 * cos(b) + 0.069 * cos(c);
             return vec3(h, dx, dz);
         }
         """;
