@@ -25,6 +25,10 @@ public class ShaderSourceMixin {
         if (id.getNamespace().equals("sodium") && id.getPath().endsWith("block_layer_opaque.fsh")) {
             return Sway.patchFragment(source);
         }
+        if (id.getPath().endsWith("core/blit_clouds.fsh")) {
+            // Clouds write depth 0, which the god rays read as open sky, so clouds no longer block them.
+            return source.replace("gl_FragDepth = cloudDepth;", "gl_FragDepth = 0.0;");
+        }
         return source;
     }
 }
