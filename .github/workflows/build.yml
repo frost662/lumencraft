@@ -22,6 +22,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.9.4' }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-vulkan-drivers >/dev/null
+      - name: Dump Minecraft sources (diagnostic)
+        if: always()
+        timeout-minutes: 20
+        run: |
+          gradle genSources --no-daemon -q > gensrc.log 2>&1 || true
+          J=$(find ~/.gradle /home/runner/.gradle "$PWD/.gradle" "$PWD/build" -name "*sources*.jar" 2>/dev/null | grep -i minecraft | head -1)
+          echo "SRCJAR $J"
+          rm -rf /tmp/mcsrc && mkdir -p /tmp/mcsrc && unzip -q "$J" -d /tmp/mcsrc
+          cd /tmp/mcsrc
+          echo "BEGIN LIST"
+          find . -name "*.java" | grep -i "sky\|cloud\|sun\|weather\|rain\|LevelRenderer\|GameRenderer\|Lightning\|Fog" | sed 's|^\./||' | head -80
+          echo "END LIST"
+          for f in $(find . -name "SkyRenderer.java" -o -name "CloudRenderer.java" -o -name "WeatherEffectRenderer.java" -o -name "CloudStatus.java"); do
+            echo "BEGIN FILE $f"; cat "$f"; echo "END FILE $f"; done
+          echo "BEGIN GREP"
+          grep -rn -i "cloud\|sunSize\|sun.*scale\|sun.*quad\|depthWrite\|withDepthStencil" --include=LevelRenderer.java --include=GameRenderer.java . | head -120
+          echo "END GREP"
       - run: xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 gradle runClientGameTest --no-daemon --stacktrace > game.log 2>&1
       - if: always()
         run: |
