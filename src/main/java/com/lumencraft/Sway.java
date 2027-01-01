@@ -73,7 +73,7 @@ public final class Sway {
                     if (lumen_water > 0.5) {
                         // Real geometry: the surface rises and falls. Bottom vertices (whole block
                         // heights) stay put so the water never sinks through the floor.
-                        float lumen_lift = smoothstep(0.02, 0.3, fract(lumen_world.y));
+                        float lumen_lift = smoothstep(0.55, 0.9, fract(lumen_world.y));
                         position.y += lumen_lift * lumenWave(lumen_xz, lumen_angle).x;
                     }
                     v_lumenView = -position;
@@ -103,7 +103,11 @@ public final class Sway {
             return source;
         }
         String water = """
-                    if (v_lumenData.z > 0.5) {
+                    if (v_lumenData.z > 0.5 && v_lumenView.y < 0.0) {
+                        // Camera is under the surface: it is a window, not a mirror. Keep the water color.
+                        color.rgb *= 0.95;
+                        color.a = 0.8;
+                    } else if (v_lumenData.z > 0.5) {
                         vec3 wave = lumenWave(v_lumenData.xy, v_lumenData.w);
                         vec3 normal = normalize(vec3(-wave.y, 1.0, -wave.z));
                         vec3 view = normalize(v_lumenView + vec3(0.000001));
