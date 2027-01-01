@@ -41,6 +41,16 @@ jobs:
           echo "BEGIN GREP"
           grep -rn -i "cloud\|sunSize\|sun.*scale\|sun.*quad\|depthWrite\|withDepthStencil" --include=LevelRenderer.java --include=GameRenderer.java . | head -120
           echo "END GREP"
+      - name: Dump cloud shader (diagnostic)
+        if: always()
+        run: |
+          for j in $(find ~/.gradle /home/runner/.gradle "$PWD/.gradle" -name "*.jar" 2>/dev/null); do
+            if unzip -l "$j" 2>/dev/null | grep -q "blit_clouds"; then
+              echo "CJAR $j"; unzip -l "$j" | grep "blit_clouds\|core/clouds" | head
+              for e in $(unzip -Z1 "$j" | grep "core/blit_clouds\|core/screentriangle"); do echo "BEGIN SHADER $e"; unzip -p "$j" "$e"; echo "END SHADER $e"; done
+              break
+            fi
+          done
       - run: xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 gradle runClientGameTest --no-daemon --stacktrace > game.log 2>&1
       - if: always()
         run: |
