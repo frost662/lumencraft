@@ -15,6 +15,7 @@
     "ShaderManagerAccessor",
     "RenderTypeInvoker",
     "LevelShaftsMixin",
+    "SkyRendererMixin",
     "ShaderSourceMixin"
   ],
   "injectors": { "defaultRequire": 1 }

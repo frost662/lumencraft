@@ -34,8 +34,10 @@ jobs:
           echo "BEGIN LIST"
           find . -name "*.java" | grep -i "sky\|cloud\|sun\|weather\|rain\|LevelRenderer\|GameRenderer\|Lightning\|Fog" | sed 's|^\./||' | head -80
           echo "END LIST"
-          for f in $(find . -name "SkyRenderer.java" -o -name "CloudRenderer.java" -o -name "WeatherEffectRenderer.java" -o -name "CloudStatus.java"); do
+          for f in $(find . -name "CameraRenderState.java" -o -name "LevelRenderState.java" -o -name "RenderPipelines.java"); do
             echo "BEGIN FILE $f"; cat "$f"; echo "END FILE $f"; done
+          echo "BEGIN LR"; sed -n 200,275p net/minecraft/client/renderer/LevelRenderer.java; echo "END LR"
+          echo "BEGIN LR2"; sed -n 700,800p net/minecraft/client/renderer/LevelRenderer.java; echo "END LR2"
           echo "BEGIN GREP"
           grep -rn -i "cloud\|sunSize\|sun.*scale\|sun.*quad\|depthWrite\|withDepthStencil" --include=LevelRenderer.java --include=GameRenderer.java . | head -120
           echo "END GREP"
