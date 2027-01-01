@@ -33,6 +33,9 @@ vec3 viewAt(vec2 uv) {
 }
 
 void main() {
+    // DEBUG: paint raw depth as red
+    fragColor = vec4(texture(DepthSampler, texCoord).r, 0.0, 0.0, 1.0);
+    return;
     vec4 base = texture(InSampler, texCoord);
     // Only water carries the 0.8 alpha marker.
     if (abs(base.a - 0.8) > 0.01) {
