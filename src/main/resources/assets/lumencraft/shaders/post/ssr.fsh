@@ -19,7 +19,7 @@ layout(std140) uniform ReflSettings {
     float UpY;
     float UpZ;
     float Rain;
-    float Pad1;
+    float WaterOn;
     float Pad2;
     float Pad3;
 };
@@ -72,7 +72,7 @@ void main() {
     bool water = abs(base.a - 0.8) < 0.01;
     bool solid = !water && base.a > 0.5 && Rain > 0.01;
     // Sky, and anything that is not water or wet-able solid, passes through unchanged.
-    if (depthAt(texCoord) <= 0.0 || (!water && !solid)) {
+    if (depthAt(texCoord) <= 0.0 || (!water && !solid) || (water && WaterOn < 0.5)) {
         fragColor = vec4(base.rgb, 1.0);
         return;
     }

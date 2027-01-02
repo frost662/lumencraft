@@ -18,6 +18,7 @@ public class SettingsScreen extends Screen {
     private final float startFace;
     private final boolean startEnabled;
     private final String startWaving;
+    private final boolean startWaterWaves;
     private int row;
 
     public SettingsScreen(Screen parent) {
@@ -28,6 +29,7 @@ public class SettingsScreen extends Screen {
         this.startFace = c.faceShading;
         this.startEnabled = c.enabled;
         this.startWaving = c.waving + " " + c.wavingStrength;
+        this.startWaterWaves = c.waterWaves;
     }
 
     @Override
@@ -108,6 +110,14 @@ public class SettingsScreen extends Screen {
                 percent("Waving strength", 0.1f, 1, c.wavingStrength, v -> c.wavingStrength = v);
                 button("Water reflections (costs FPS): " + (c.reflections ? "ON" : "OFF"), width / 2 - 100, 50 + row++ * 22, 200, () -> {
                     c.reflections = !c.reflections;
+                    rebuildWidgets();
+                });
+                button("Water waves: " + (c.waterWaves ? "ON" : "OFF"), width / 2 - 100, 50 + row++ * 22, 200, () -> {
+                    c.waterWaves = !c.waterWaves;
+                    rebuildWidgets();
+                });
+                button("Rain reflections: " + (c.rainReflections ? "ON" : "OFF"), width / 2 - 100, 50 + row++ * 22, 200, () -> {
+                    c.rainReflections = !c.rainReflections;
                     rebuildWidgets();
                 });
             }
@@ -220,7 +230,8 @@ public class SettingsScreen extends Screen {
         c.save();
         boolean chunksChanged = c.cornerShadows != startCorner || c.faceShading != startFace
                 || c.enabled != startEnabled
-                || !startWaving.equals(Config.get().waving + " " + Config.get().wavingStrength);
+                || !startWaving.equals(Config.get().waving + " " + Config.get().wavingStrength)
+                || startWaterWaves != Config.get().waterWaves;
         if (chunksChanged && minecraft.level != null) {
             minecraft.levelExtractor.allChanged();
         }

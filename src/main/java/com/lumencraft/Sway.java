@@ -39,6 +39,12 @@ public final class Sway {
         return Math.round(15 * weight * Math.max(0, Math.min(1, c.wavingStrength)));
     }
 
+    /** Wind amount stored for water vertices: 15 makes them wave, 0 keeps them flat. */
+    public static int waterAmount() {
+        Config c = Config.get();
+        return c.enabled && c.waterWaves ? 15 : 0;
+    }
+
     /**
      * Vertex byte 18 holds: bits 0-2 material (Sodium), bits 3-6 wind amount, bit 7 water.
      * Vertex shader: adds the wind and passes time and water to the fragment shader.
@@ -69,8 +75,9 @@ public final class Sway {
                     float lumen_angle = float(u_CurrentTime % 12000) * (6.2831853 / 12000.0);
                     vec3 lumen_world = _vert_position + translation;
                     vec2 lumen_xz = lumen_world.xz;
-                    v_lumenData = vec4(lumen_xz.x, lumen_xz.y, lumen_water, lumen_angle);
-                    if (lumen_water > 0.5) {
+                    float lumen_amp = float((_material_params >> 3u) & 15u) / 15.0;
+                    v_lumenData = vec4(lumen_xz.x, lumen_xz.y, lumen_water * (lumen_amp > 0.5 ? 1.0 : 0.6), lumen_angle);
+                    if (lumen_water > 0.5 && lumen_amp > 0.5) {
                         // Real geometry: the surface rises and falls. Bottom vertices (whole block
                         // heights) stay put so the water never sinks through the floor.
                         float lumen_lift = smoothstep(0.55, 0.9, fract(lumen_world.y));
@@ -79,7 +86,7 @@ public final class Sway {
                     v_lumenView = -position;
 
                     float lumen_sway = float((_material_params >> 3u) & 15u) / 15.0;
-                    if (lumen_sway > 0.0) {
+                    if (lumen_sway > 0.0 && lumen_water < 0.5) {
                         float lumen_t = lumen_angle;
                         vec3 lumen_p = _vert_position * (6.2831853 / 16.0);
                         float lumen_gust = 0.7 + 0.3 * sin(lumen_t * 2.0 + lumen_p.x + lumen_p.z);
@@ -103,12 +110,13 @@ public final class Sway {
             return source;
         }
         String water = """
-                    if (v_lumenData.z > 0.5 && v_lumenView.y < 0.0) {
+                    if (v_lumenData.z > 0.3 && v_lumenView.y < 0.0) {
                         // Camera is under the surface: it is a window, not a mirror. Keep the water color.
                         color.rgb *= 0.95;
                         color.a = 0.8;
-                    } else if (v_lumenData.z > 0.5) {
-                        vec3 wave = lumenWave(v_lumenData.xy, v_lumenData.w);
+                    } else if (v_lumenData.z > 0.3) {
+                        // Flat water (waves off) has a flat normal and keeps the reflection.
+                        vec3 wave = v_lumenData.z > 0.8 ? lumenWave(v_lumenData.xy, v_lumenData.w) : vec3(0.0);
                         vec3 normal = normalize(vec3(-wave.y, 1.0, -wave.z));
                         vec3 view = normalize(v_lumenView + vec3(0.000001));
                         float facing = max(dot(normal, view), 0.0);

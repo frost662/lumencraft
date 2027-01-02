@@ -30,7 +30,7 @@ public class MeshBufferMixin {
         if (stride == 20) {
             boolean fluid = Sway.FLUID.get();
             for (int i = 0; i < 4; i++) {
-                int amount = fluid ? 0 : ((SwayVertex) (Object) vertices[i]).lumencraft$sway();
+                int amount = fluid ? Sway.waterAmount() : ((SwayVertex) (Object) vertices[i]).lumencraft$sway();
                 long at = ptr + i * 20L + 18;
                 int flags = MemoryUtil.memGetByte(at) & 7;
                 MemoryUtil.memPutByte(at, (byte) (flags | amount << 3 | (fluid ? 128 : 0)));

@@ -46,10 +46,10 @@ public final class Reflections {
 
     public static void render(RenderTarget main, GraphicsResourceAllocator allocator, CameraRenderState camera, float rain) {
         Config c = Config.get();
-        if (failed || !c.enabled || !c.reflections) {
+        if (failed || !c.enabled || (!c.reflections && !c.rainReflections)) {
             return;
         }
-        List<Float> wanted = settings(camera, rain);
+        List<Float> wanted = settings(camera, c.rainReflections ? rain : 0f, c.reflections);
         try {
             if (chain == null) {
                 chain = load(wanted);
@@ -68,7 +68,7 @@ public final class Reflections {
      * Projection terms that turn a depth value back into a view-space position, which way the
      * depth buffer is scaled (found from the far plane), where world up points in view space, and rain.
      */
-    private static List<Float> settings(CameraRenderState camera, float rain) {
+    private static List<Float> settings(CameraRenderState camera, float rain, boolean water) {
         Matrix4f p = camera.projectionMatrix;
         float a = p.get(2, 2);
         float b = p.get(3, 2);
@@ -79,7 +79,7 @@ public final class Reflections {
         Vector4f up = new Vector4f(0f, 1f, 0f, 0f);
         camera.viewRotationMatrix.transform(up);
         return List.of(p.get(0, 0), p.get(1, 1), a, b, mode,
-                round(up.x), round(up.y), round(up.z), round(Math.max(0f, Math.min(1f, rain))), 0f, 0f, 0f);
+                round(up.x), round(up.y), round(up.z), round(Math.max(0f, Math.min(1f, rain))), water ? 1f : 0f, 0f, 0f);
     }
 
     private static float round(float v) {

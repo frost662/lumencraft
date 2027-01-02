@@ -29,7 +29,9 @@ public class Config {
     // Sun shafts and moving plants
     public float sunShafts = 0.6f;
     public boolean waving = true;
+    public boolean waterWaves = true;
     public boolean reflections = false;
+    public boolean rainReflections = false;
     public float wavingStrength = 0.6f;
 
     // Shadows cast by torches and other lights
@@ -171,6 +173,9 @@ public class Config {
         c.lightShadows = 0;
         c.sunShafts = 0;
         c.waving = false;
+        c.waterWaves = false;
+        c.reflections = false;
+        c.rainReflections = false;
         return c;
     }
 
