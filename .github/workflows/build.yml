@@ -71,8 +71,8 @@ jobs:
       - if: always()
         run: |
           J=$(find / -xdev -name "minecraft-merged*.jar" 2>/dev/null | grep -v sources | head -1)
-          javap -c -p -cp "$J" net.minecraft.client.renderer.PostChain 2>/dev/null | awk '/public void process\(/{p=1} p{print "PC " $0; n++} n>140{exit}'
-          javap -c -p -cp "$J" net.minecraft.client.renderer.PostPass 2>/dev/null | awk '/void process\(/{p=1} p{print "PP " $0; n++} n>120{exit}'
+          javap -p -cp "$J" 'net.minecraft.client.renderer.PostChain$TargetBundle' 2>/dev/null | awk '{print "TB " $0}'
+          javap -c -p -cp "$J" net.minecraft.client.renderer.PostChain 2>/dev/null | awk '/void addToFrame\(/{p=1} p{print "AF " $0; n++} n>90{exit}'
           true
       - run: |
           gradle build -x runClientGameTest --no-daemon -q
