@@ -132,6 +132,7 @@ public class SettingsScreen extends Screen {
                 percent("Cloud density", 0, 2, c.cloudDensity, v -> c.cloudDensity = v);
                 percent("Cloud thickness", 8, 60, c.cloudThickness, v -> c.cloudThickness = v);
                 percent("Cloud resolution (lower is faster)", 0.125f, 0.5f, c.cloudQuality, v -> c.cloudQuality = v);
+                percent("Cloud speed (0 freezes)", 0, 3, c.cloudSpeed, v -> c.cloudSpeed = v);
             }
             default -> {
                 percent("Rain", 0, 2, c.rainVolume, v -> c.rainVolume = v);

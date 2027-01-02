@@ -40,6 +40,14 @@ public final class VolumetricClouds {
     private VolumetricClouds() {
     }
 
+    /** Blocks the clouds have drifted with the wind, kept in double precision between frames. */
+    private static double windDistance;
+    /** Seconds of cloud time, used for the slow boiling of the cloud edges. */
+    private static double cloudClock;
+    private static long lastNanos;
+    /** Wind speed in blocks per second at a cloud speed of 1. */
+    private static final double WIND_SPEED = 1.5;
+
     /** True when the volumetric layer draws and should replace the flat vanilla clouds. */
     public static boolean replacesVanilla() {
         Config c = Config.get();
@@ -58,6 +66,12 @@ public final class VolumetricClouds {
                               SkyRenderState sky, float cloudHeight) {
         Config c = Config.get();
         drawn = false;
+        // Advance the clouds every frame, even when they are hidden, so they do not jump when they come back.
+        long now = System.nanoTime();
+        double dt = lastNanos == 0 ? 0 : Math.min(0.1, (now - lastNanos) / 1e9);
+        lastNanos = now;
+        windDistance += dt * WIND_SPEED * c.cloudSpeed;
+        cloudClock += dt * c.cloudSpeed;
         // Above the layer the flat vanilla clouds stay visible, since the volumetric layer cannot be seen from there.
         if (failed || !c.enabled || !c.volumetricClouds || sky.skybox != DimensionType.Skybox.OVERWORLD
                 || camera.pos.y >= cloudHeight) {
@@ -91,19 +105,20 @@ public final class VolumetricClouds {
         float sunX = (float) -Math.sin(sky.sunAngle);
         float sunY = (float) Math.cos(sky.sunAngle);
         float bottom = cloudHeight - (float) camera.pos.y;
-        float time = (float) ((System.nanoTime() / 1_000_000_000.0) % 4000.0);
         return List.of(
                 p.get(0, 0), p.get(1, 1),
-                // Rows of the inverse view rotation: turn a view direction into a world direction.
-                r.get(0, 0), r.get(1, 0), r.get(2, 0),
-                r.get(0, 1), r.get(1, 1), r.get(2, 1),
-                r.get(0, 2), r.get(1, 2), r.get(2, 2),
+                // Rows of the inverse view rotation. The inverse of a rotation is its transpose, so each row
+                // is a column of the view matrix. JOML reads get(column, row).
+                r.get(0, 0), r.get(0, 1), r.get(0, 2),
+                r.get(1, 0), r.get(1, 1), r.get(1, 2),
+                r.get(2, 0), r.get(2, 1), r.get(2, 2),
                 sunX, sunY, 0f,
                 bottom, bottom + Math.max(8f, c.cloudThickness),
                 Math.max(0f, Math.min(1f, c.cloudCoverage)),
                 Math.max(0f, Math.min(2f, c.cloudDensity)),
-                time,
-                (float) camera.pos.x, (float) camera.pos.z, 0f);
+                (float) windDistance,
+                (float) camera.pos.x, (float) camera.pos.z,
+                (float) cloudClock);
     }
 
     private static Map<String, List<UniformValue>> uniforms(List<Float> values) {

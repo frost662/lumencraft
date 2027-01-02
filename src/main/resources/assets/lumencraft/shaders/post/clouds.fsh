@@ -25,15 +25,21 @@ layout(std140) uniform CloudSettings {
     float Time;
     float CamX;
     float CamZ;
-    float Pad;
+    float Clock;
 };
+
+// Wind direction in world axes. Time is the distance the clouds have drifted along it, in blocks.
+const vec2 WIND = vec2(0.894, 0.447);
 
 layout(location = 0) in vec2 texCoord;
 
 layout(location = 0) out vec4 fragColor;
 
+// Hash without sin(): stays accurate when the noise domain has drifted far from the origin.
 float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
 }
 
 float valueNoise(vec2 p) {
@@ -48,11 +54,13 @@ float valueNoise(vec2 p) {
 }
 
 // Three octaves, normalized to 0..1. Cheap on purpose: this runs for every cloud sample.
+// Finer octaves roll a little faster than the large shapes, so the edges boil as the clouds drift.
 float fbm(vec2 p) {
     float s = 0.0;
     float a = 0.5;
     for (int i = 0; i < 3; i++) {
-        s += a * valueNoise(p);
+        float roll = Clock * 0.008 * float(i + 1);
+        s += a * valueNoise(p + vec2(roll, -roll * 0.6));
         p = p * 2.03 + vec2(17.0, 9.0);
         a *= 0.5;
     }
@@ -66,7 +74,9 @@ float density(vec3 p) {
     if (profile <= 0.0) {
         return 0.0;
     }
-    vec2 q = (p.xz + vec2(CamX, CamZ) + vec2(Time * 0.6, Time * 0.25)) * 0.012;
+    // Camera-relative point plus camera position gives the world position, so the clouds stay put
+    // in the world and only drift with the wind.
+    vec2 q = (p.xz + vec2(CamX, CamZ) + WIND * Time) * 0.012;
     float threshold = mix(0.68, 0.38, clamp(Coverage, 0.0, 1.0));
     return clamp((fbm(q) - threshold) * 3.0, 0.0, 1.0) * profile * Density;
 }

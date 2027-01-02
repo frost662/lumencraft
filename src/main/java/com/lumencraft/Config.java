@@ -41,6 +41,8 @@ public class Config {
     public float cloudDensity = 1f;
     public float cloudThickness = 24f;
     public float cloudQuality = 0.25f;
+    // Cloud drift speed: 0 freezes the clouds, 1 is the default wind, 3 is fast.
+    public float cloudSpeed = 1f;
     public float wavingStrength = 0.6f;
 
     // Shadows cast by torches and other lights
