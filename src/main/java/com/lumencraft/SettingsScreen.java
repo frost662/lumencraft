@@ -103,6 +103,7 @@ public class SettingsScreen extends Screen {
             }
             case 6 -> {
                 percent("Sun shafts (god rays)", 0, 1.5f, c.sunShafts, v -> c.sunShafts = v);
+                percent("Sun glare reduction", 0, 1, c.sunGlare, v -> c.sunGlare = v);
                 button("Waving foliage: " + (c.waving ? "ON" : "OFF"), width / 2 - 100, 50 + row++ * 22, 200, () -> {
                     c.waving = !c.waving;
                     rebuildWidgets();

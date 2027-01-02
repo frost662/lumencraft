@@ -28,6 +28,8 @@ public class Config {
 
     // Sun shafts and moving plants
     public float sunShafts = 0.6f;
+    // Sun glare: how much the bright sky around the sun is pulled down, 0 to 1
+    public float sunGlare = 0.6f;
     public boolean waving = true;
     public boolean waterWaves = true;
     public boolean reflections = false;
@@ -183,6 +185,7 @@ public class Config {
         c.mist = 0;
         c.lightShadows = 0;
         c.sunShafts = 0;
+        c.sunGlare = 0;
         c.waving = false;
         c.waterWaves = false;
         c.reflections = false;
