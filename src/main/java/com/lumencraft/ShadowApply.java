@@ -17,6 +17,7 @@ import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -60,13 +61,30 @@ public final class ShadowApply {
             ResourceHandle<RenderTarget> mainHandle = graph.importExternal("lumencraft_main", main);
             ResourceHandle<RenderTarget> shadowHandle = graph.importExternal("lumencraft_sun_shadow",
                     (RenderTarget) ShadowMap.target());
-            PostChain.TargetBundle bundle = PostChain.TargetBundle.of(PostChain.MAIN_TARGET_ID, mainHandle);
+            // The stock bundle only takes targets it already holds, so this one keeps both ids.
+            TargetMap bundle = new TargetMap();
+            bundle.replace(PostChain.MAIN_TARGET_ID, mainHandle);
             bundle.replace(SHADOW_ID, shadowHandle);
             chain.addToFrame(graph, main.width, main.height, bundle);
             graph.execute(allocator);
         } catch (Throwable e) {
             ShadowMap.report("Shadow apply", e);
             failed = true;
+        }
+    }
+
+    /** Holds the main frame and the shadow map under their ids, as addToFrame looks them up. */
+    private static final class TargetMap implements PostChain.TargetBundle {
+        private final Map<Identifier, ResourceHandle<RenderTarget>> targets = new HashMap<>();
+
+        @Override
+        public void replace(Identifier id, ResourceHandle<RenderTarget> handle) {
+            targets.put(id, handle);
+        }
+
+        @Override
+        public ResourceHandle<RenderTarget> get(Identifier id) {
+            return targets.get(id);
         }
     }
 
