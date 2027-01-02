@@ -43,13 +43,15 @@ jobs:
         run: |
           gradle genSources --no-daemon -q > gensrc.log 2>&1 || true
           J=$(find / -xdev -name "*sources*.jar" -path "*minecraft*" 2>/dev/null | head -1)
+          echo "DUMP_JAR $J"
           mkdir -p /home/runner/mcsrc && cd /home/runner/mcsrc
-          [ -n "$J" ] && unzip -q -o "$J" "net/minecraft/client/renderer/LevelRenderer.java" "net/minecraft/client/renderer/chunk/*" "net/minecraft/client/renderer/SectionOcclusionGraph.java" 2>/dev/null
+          [ -n "$J" ] && unzip -q -o "$J" "net/minecraft/client/renderer/LevelRenderer.java" "net/minecraft/client/renderer/SkyRenderer.java" "net/minecraft/client/renderer/GameRenderer.java" "net/minecraft/client/renderer/state/*" 2>/dev/null
+          for F in $(find . -name "*.java"); do
+            echo "DUMP_FILE $F"
+            grep -n "void render\|renderLevel\|renderSun\|Sun\|sun\|shadow\|Shadow\|Cloud\|RenderPipeline\|RenderTarget\|Depth" "$F" | head -120 | sed 's/^/DUMP /'
+          done
           F=$(find . -name "LevelRenderer.java" | head -1)
-          echo "DUMPF $F"
-          awk '/private void addMainPass\(/{p=1} p{print "MAIN " $0; n++} n>140{exit}' "$F"
-          awk '/private void renderSectionLayer|void renderSolid|renderTerrain|chunkRender|ChunkSection/{print "SEC " NR": "$0}' "$F" | head -60
-          for G in $(find . -name "*.java" -path "*chunk*" | head -20); do echo "CHUNKF $G"; grep -n "class \|void \|pipeline\|Pipeline\|Projection\|projection" "$G" | head -40 | sed 's/^/CH /'; done
+          [ -n "$F" ] && awk '/public void render\(/{p=1} p{print "RENDER " $0; n++} n>200{exit}' "$F"
           true
       - run: |
           gradle build -x runClientGameTest --no-daemon -q
