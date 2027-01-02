@@ -60,10 +60,13 @@ jobs:
           SJ=$(find / -xdev -name "sodium*.jar" 2>/dev/null | grep -v sources | head -1)
           mkdir -p out && java -jar vf.jar --silent "$SJ" out > /dev/null 2>&1 || true
           cd out
-          echo "===WRITERS"; grep -rln "u_ProjectionMatrix\|ProjectionMatrix\|writeGlobals\|u_Globals" . | head -20
-          echo "===CALLERS"; grep -rn "renderLayer(\|\.render(matrices\|ChunkRenderMatrices(" . | head -30 | cut -c1-300
-          echo "===GLOBALS"; F=$(grep -rl "u_Globals" . | grep -i "java" | head -3); for f in $F; do echo "GF $f"; grep -n "writeGlobals\|ProjectionMatrix\|ModelView\|CameraOffset\|writeTransform\|new Matrix4f\|Globals(" "$f" | head -40 | cut -c1-260; done
-          echo "===GLSL"; unzip -p "$SJ" assets/sodium/shaders/include/globals.glsl 2>/dev/null | head -40 | sed 's/^/GL /'
+          echo "===FILE RenderSectionManager"; grep -n "renderLayer\|ChunkRenderMatrices\|Projection\|ModelView\|cameraTransform\|CameraTransform\|public void render\|void renderLayer\|Matrix4f" net/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager.java | head -120 | sed 's/^/RSM /'
+          echo "===FILE ChunkRenderMatrices"; cat net/caffeinemc/mods/sodium/client/render/chunk/ChunkRenderMatrices.java 2>/dev/null | sed 's/^/CRM /' | head -120
+          echo "===FILE CameraTransform"; cat net/caffeinemc/mods/sodium/client/render/chunk/terrain/*CameraTransform*.java 2>/dev/null | sed 's/^/CT /' | head -80
+          echo "===FILE terrain passes"; sed -n '1,120p' net/caffeinemc/mods/sodium/client/render/chunk/terrain/DefaultTerrainRenderPasses.java | sed 's/^/DTP /'
+          echo "===FILE DefaultChunkRenderer.render"; awk '/public void render\(/{p=1} p{print "DCR " $0; n++} n>70{exit}' net/caffeinemc/mods/sodium/client/render/chunk/DefaultChunkRenderer.java
+          echo "===VSH"; J2=$(find / -xdev -name "*.jar" -path "*sodium*" 2>/dev/null | grep -v sources | head -1); unzip -l "$SJ" | grep -i "block_layer\|terrain" | awk '{print "VL " $4}' | head -20
+          V=$(unzip -l "$SJ" | grep -i "block_layer_opaque.vsh" | awk '{print $4}' | head -1); [ -n "$V" ] && unzip -p "$SJ" "$V" | sed 's/^/VSH /' | head -150
           true
       - run: |
           gradle build -x runClientGameTest --no-daemon -q
