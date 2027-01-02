@@ -2,7 +2,8 @@ package com.lumencraft.mixin;
 
 import com.lumencraft.Reflections;
 import com.lumencraft.LightGrade;
-import com.lumencraft.ScreenShadows;
+import com.lumencraft.ShadowApply;
+import com.lumencraft.ShadowMap;
 import com.lumencraft.SunDimmer;
 import com.lumencraft.SunShafts;
 import com.lumencraft.VolumetricClouds;
@@ -41,8 +42,11 @@ public class LevelShaftsMixin {
                 gameRenderState.levelRenderState.skyRenderState, gameRenderState.levelRenderState.cloudHeight);
         SunDimmer.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState,
                 gameRenderState.levelRenderState.skyRenderState);
-        ScreenShadows.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState,
-                gameRenderState.levelRenderState.skyRenderState);
+        // Sun or moon depth map, then the shadows it casts onto the frame. Both stay off unless enabled.
+        if (ShadowMap.render(gameRenderState.levelRenderState.cameraRenderState,
+                gameRenderState.levelRenderState.skyRenderState)) {
+            ShadowApply.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState);
+        }
         SunShafts.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState,
                 gameRenderState.levelRenderState.skyRenderState);
         // Last step: the bright day and night grade applies to the whole frame, including the god rays.

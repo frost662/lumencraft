@@ -89,6 +89,7 @@ public class SettingsScreen extends Screen {
                 percent("Mob shadow darkness", 0, 3, c.entityShadow, v -> c.entityShadow = v);
                 percent("Mob shadow size", 0.5f, 2, c.entityShadowSize, v -> c.entityShadowSize = v);
                 percent("Cast shadows from trees and blocks", 0, 1, c.sunCastShadows, v -> c.sunCastShadows = v);
+                percent("Shadow quality", 0, 1, c.sunShadowQuality, v -> c.sunShadowQuality = v);
             }
             case 4 -> {
                 percent("Glow strength", 0, 1.5f, c.bloomStrength, v -> c.bloomStrength = v);

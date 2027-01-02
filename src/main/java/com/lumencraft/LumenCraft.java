@@ -56,7 +56,8 @@ public class LumenCraft implements ClientModInitializer {
                     ColorPass.reset();
                     SunShafts.reset();
                     SunDimmer.reset();
-                    ScreenShadows.reset();
+                    ShadowMap.reset();
+                    ShadowApply.reset();
                     LightGrade.reset();
                     Reflections.reset();
                 });

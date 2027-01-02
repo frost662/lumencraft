@@ -68,33 +68,6 @@ jobs:
           echo "===VSH"; J2=$(find / -xdev -name "*.jar" -path "*sodium*" 2>/dev/null | grep -v sources | head -1); unzip -l "$SJ" | grep -i "block_layer\|terrain" | awk '{print "VL " $4}' | head -20
           V=$(unzip -l "$SJ" | grep -i "block_layer_opaque.vsh" | awk '{print $4}' | head -1); [ -n "$V" ] && unzip -p "$SJ" "$V" | sed 's/^/VSH /' | head -150
           true
-      - if: always()
-        run: |
-          J=$(find / -xdev -name "minecraft-merged*.jar" 2>/dev/null | grep -v sources | head -1)
-          for C in com.mojang.renderpearl.api.commands.CommandEncoder com.mojang.renderpearl.api.commands.RenderPassDescriptor com.mojang.renderpearl.api.commands.RenderPass net.minecraft.client.renderer.PostChain net.minecraft.client.renderer.FrameGraphBuilder com.mojang.blaze3d.framegraph.FrameGraphBuilder com.mojang.blaze3d.pipeline.TextureTarget com.mojang.renderpearl.api.pipeline.RenderPassLayout\$Builder net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices; do
-            javap -p -cp "$J" "$C" 2>/dev/null | grep -v "^Compiled" | sed "s|^|[$(basename $C)] |"
-          done | sed 's/java\.util\.function\.//g; s/com\.mojang\.renderpearl\.api\.//g; s/java\.lang\.//g' | cut -c1-400 | sed 's/^/DIAG /'
-          true
-      - if: always()
-        run: |
-          J=$(find / -xdev -name "minecraft-merged*.jar" 2>/dev/null | grep -v sources | head -1)
-          SJ=$(find / -xdev -name "sodium*.jar" 2>/dev/null | grep -v sources | head -1)
-          echo "DIAG jars $J $SJ"
-          unzip -l "$SJ" | awk '{print $4}' | grep -E "/(SodiumWorldRenderer|ChunkSectionLayerGroup|ChunkRenderMatrices|OitStage|UniformBufferManager)\.class$" | sed 's/^/DIAG path /'
-          for N in $(unzip -l "$SJ" | awk '{print $4}' | grep -E "/(SodiumWorldRenderer|ChunkSectionLayerGroup|ChunkRenderMatrices|OitStage)\.class$" | sed 's/\.class$//; s|/|.|g'); do
-            javap -p -cp "$SJ" "$N" 2>/dev/null | grep -E "class|interface|enum|drawChunkLayer|uniformBufferManager|OPAQUE|public static|public (record|ChunkRenderMatrices)|ChunkRenderMatrices\(" | cut -c1-300 | sed "s/^/DIAG S /"
-          done
-          for N in $(unzip -l "$J" | awk '{print $4}' | grep -E "/(GpuFormat|RenderSystem|RenderPassLayouts|GpuDevice|CommandEncoder)\.class$" | sed 's/\.class$//; s|/|.|g'); do
-            javap -p -cp "$J" "$N" 2>/dev/null | grep -E "class|interface|enum|RGBA8|D32|COLOR_DEPTH|createCommandEncoder|getDevice|static final|getCommandEncoder" | cut -c1-300 | sed "s/^/DIAG M /" | head -60
-          done
-          true
-      - if: always()
-        run: |
-          J=$(find / -xdev -name "minecraft-merged*.jar" 2>/dev/null | grep -v sources | head -1)
-          javap -p -cp "$J" net.minecraft.client.renderer.state.level.CameraRenderState 2>/dev/null | grep -E "public|Vec3|pos" | cut -c1-220 | sed 's/^/DIAG C /' | head -40
-          javap -p -cp "$J" net.minecraft.client.renderer.state.level.SkyRenderState 2>/dev/null | grep -E "Angle|rain|skybox" | cut -c1-200 | sed 's/^/DIAG K /' | head -20
-          javap -p -cp "$J" com.mojang.blaze3d.pipeline.RenderTarget 2>/dev/null | grep -E "View|Texture|width" | cut -c1-200 | sed 's/^/DIAG R /' | head -20
-          true
       - run: |
           gradle build -x runClientGameTest --no-daemon -q
           J=$(ls build/libs/*.jar | grep -v sources); sha256sum $J

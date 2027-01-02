@@ -3,6 +3,6 @@
   "package": "com.lumencraft.mixin.sodium",
   "plugin": "com.lumencraft.mixin.sodium.SodiumPlugin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["VertexMixin", "BlockRendererMixin", "MeshBufferMixin", "FluidMixin", "RegionTimeMixin", "PipelineAlphaMixin"],
+  "client": ["VertexMixin", "BlockRendererMixin", "MeshBufferMixin", "FluidMixin", "RegionTimeMixin", "PipelineAlphaMixin", "SodiumWorldRendererAccessor"],
   "injectors": { "defaultRequire": 1 }
 }

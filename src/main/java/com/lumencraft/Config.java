@@ -31,7 +31,9 @@ public class Config {
     // Sun glare: how much the bright sky around the sun is pulled down, 0 to 1
     public float sunGlare = 0.6f;
     // Cast shadows from things on screen, 0 to 1 darkness at full sun (moon is half)
-    public float sunCastShadows = 0f;
+    public float sunCastShadows = 0.6f;
+    /** 0 is the fastest shadow map (512), 1 the sharpest (2048) and widest reach. */
+    public float sunShadowQuality = 0.5f;
     // Bright day and night lighting: light and warm sun by day, cool moonlight and lifted shadows by night
     public float brightLighting = 0.5f;
     public boolean waving = true;
