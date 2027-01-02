@@ -125,10 +125,21 @@ public final class ShadowMap {
             ready = true;
             return true;
         } catch (Throwable e) {
-            System.err.println("[LumenCraft] Sun shadow map turned off, this PC could not run it: " + e);
-            e.printStackTrace();
+            report("Sun shadow map", e);
             failed = true;
             return false;
+        }
+    }
+
+    /** Logs the failure with its stage and the frames that matter, so the CI log shows where it broke. */
+    static void report(String stage, Throwable e) {
+        System.err.println("[LumenCraft] " + stage + " turned off, this PC could not run it: " + e);
+        for (StackTraceElement el : e.getStackTrace()) {
+            String name = el.getClassName();
+            if (name.contains("lumencraft") || name.contains("PostChain") || name.contains("FrameGraph")
+                    || name.contains("renderpearl") || name.contains("sodium")) {
+                System.err.println("[LumenCraft] at " + el);
+            }
         }
     }
 

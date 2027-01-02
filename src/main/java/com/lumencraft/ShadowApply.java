@@ -65,8 +65,7 @@ public final class ShadowApply {
             chain.addToFrame(graph, main.width, main.height, bundle);
             graph.execute(allocator);
         } catch (Throwable e) {
-            System.err.println("[LumenCraft] Shadow apply turned off, this PC could not run it: " + e);
-            e.printStackTrace();
+            ShadowMap.report("Shadow apply", e);
             failed = true;
         }
     }
