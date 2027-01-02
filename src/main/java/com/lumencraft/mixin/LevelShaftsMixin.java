@@ -2,6 +2,7 @@ package com.lumencraft.mixin;
 
 import com.lumencraft.Reflections;
 import com.lumencraft.SunShafts;
+import com.lumencraft.VolumetricClouds;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.CrossFrameResourcePool;
 import net.minecraft.client.renderer.GameRenderer;
@@ -33,6 +34,8 @@ public class LevelShaftsMixin {
     private void lumencraft$shafts(CallbackInfo ci) {
         Reflections.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState,
                 1f - gameRenderState.levelRenderState.skyRenderState.rainBrightness);
+        VolumetricClouds.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState,
+                gameRenderState.levelRenderState.skyRenderState, gameRenderState.levelRenderState.cloudHeight);
         SunShafts.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState,
                 gameRenderState.levelRenderState.skyRenderState);
     }

@@ -35,6 +35,12 @@ public class Config {
     // 0 to 1: how strong water reflections and the rain sheen on ground are
     public float waterReflectStrength = 1f;
     public float rainSheen = 0.6f;
+    // Volumetric clouds: 0 to 1 coverage, 0 to 2 density, thickness in blocks, resolution as a fraction of the screen
+    public boolean volumetricClouds = true;
+    public float cloudCoverage = 0.5f;
+    public float cloudDensity = 1f;
+    public float cloudThickness = 24f;
+    public float cloudQuality = 0.25f;
     public float wavingStrength = 0.6f;
 
     // Shadows cast by torches and other lights
@@ -179,6 +185,7 @@ public class Config {
         c.waterWaves = false;
         c.reflections = false;
         c.rainReflections = false;
+        c.volumetricClouds = false;
         return c;
     }
 

@@ -10,7 +10,7 @@ import java.util.function.Consumer;
 
 /** Settings window. Changes show live behind it, except block shadows, which apply on close. */
 public class SettingsScreen extends Screen {
-    private static final String[] TABS = {"Presets", "Color", "Lighting", "Shadows", "Bloom", "Screen", "Nature", "Sounds"};
+    private static final String[] TABS = {"Presets", "Color", "Lighting", "Shadows", "Bloom", "Screen", "Nature", "Clouds", "Sounds"};
     private static int tab = 0;
 
     private final Screen parent;
@@ -122,6 +122,16 @@ public class SettingsScreen extends Screen {
                     c.rainReflections = !c.rainReflections;
                     rebuildWidgets();
                 });
+            }
+            case 7 -> {
+                button("Volumetric clouds: " + (c.volumetricClouds ? "ON" : "OFF"), width / 2 - 100, 50 + row++ * 22, 200, () -> {
+                    c.volumetricClouds = !c.volumetricClouds;
+                    rebuildWidgets();
+                });
+                percent("Cloud coverage", 0, 1, c.cloudCoverage, v -> c.cloudCoverage = v);
+                percent("Cloud density", 0, 2, c.cloudDensity, v -> c.cloudDensity = v);
+                percent("Cloud thickness", 8, 60, c.cloudThickness, v -> c.cloudThickness = v);
+                percent("Cloud resolution (lower is faster)", 0.125f, 0.5f, c.cloudQuality, v -> c.cloudQuality = v);
             }
             default -> {
                 percent("Rain", 0, 2, c.rainVolume, v -> c.rainVolume = v);
