@@ -55,16 +55,10 @@ jobs:
           true
       - if: always()
         run: |
-          mkdir -p /home/runner/dec && cd /home/runner/dec
-          curl -sSfL -o vf.jar https://repo1.maven.org/maven2/org/vineflower/vineflower/1.10.1/vineflower-1.10.1.jar
-          SJ=$(find / -xdev -name "sodium*.jar" 2>/dev/null | grep -v sources | head -1)
-          mkdir -p out && java -jar vf.jar --silent "$SJ" out > /dev/null 2>&1 || true
-          cd out
-          F=net/caffeinemc/mods/sodium/client/render/chunk/UniformBufferManager.java
-          awk '{print "UB " NR": "$0}' "$F" | sed -n '1,200p'
-          echo "UB_END"
-          F2=net/caffeinemc/mods/sodium/client/render/chunk/shader/SodiumTerrainPipelines.java
-          awk '{print "PL " NR": "$0}' "$F2" | sed -n '60,110p'
+          J=$(find / -xdev -name "minecraft-merged*.jar" 2>/dev/null | grep -v sources | head -1)
+          for C in net.minecraft.client.renderer.PostChain net.minecraft.client.renderer.PostChainConfig net.minecraft.client.renderer.PostChainConfig\$TargetInput net.minecraft.client.renderer.PostChainConfig\$Pass com.mojang.renderpearl.api.commands.CommandEncoder com.mojang.blaze3d.pipeline.RenderPassLayouts; do
+            echo "=====CLASS $C"; javap -cp "$J" -p "$C" 2>/dev/null | head -60 | awk '{print "JP " $0}'
+          done
           true
       - run: |
           gradle build -x runClientGameTest --no-daemon -q
