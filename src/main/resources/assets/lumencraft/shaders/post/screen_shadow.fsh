@@ -36,10 +36,6 @@ vec3 viewAt(vec2 uv) {
     return vec3(ndc.x * (-z) / P00, ndc.y * (-z) / P11, z);
 }
 
-float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
-}
-
 // Walks from each sunlit surface toward the light through the depth buffer. Anything on screen that
 // stands between the surface and the light darkens it, which gives cast shadows from trees, houses and
 // plants in view. Objects off screen cannot cast here.
@@ -65,11 +61,11 @@ void main() {
     }
     const int STEPS = 16;
     float stepLen = Reach / float(STEPS);
-    float jitter = hash(gl_FragCoord.xy);
-    vec3 start = P + N * (0.05 + 0.01 * -P.z);
+    // No per-pixel noise: a fixed start offset, pushed out along the normal so grass does not shadow itself.
+    vec3 start = P + N * (0.15 + 0.02 * -P.z);
     float occluded = 0.0;
     for (int i = 0; i < STEPS; i++) {
-        vec3 Q = start + L * (stepLen * (float(i) + jitter));
+        vec3 Q = start + L * (stepLen * (float(i) + 0.5));
         if (Q.z >= -0.05) {
             break;
         }
@@ -83,7 +79,7 @@ void main() {
         // Positive: the surface found at this screen spot is closer to the camera than the ray point,
         // so it blocks the light.
         float behind = viewAt(uv).z - Q.z;
-        if (behind > 0.05) {
+        if (behind > 0.15) {
             occluded += 1.0;
         }
     }
