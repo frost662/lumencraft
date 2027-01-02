@@ -60,8 +60,11 @@ jobs:
           SJ=$(find / -xdev -name "sodium*.jar" 2>/dev/null | grep -v sources | head -1)
           mkdir -p out && java -jar vf.jar --silent "$SJ" out > /dev/null 2>&1 || true
           cd out
-          F=net/caffeinemc/mods/sodium/client/render/SodiumWorldRenderer.java
-          awk '{print "SW " NR": "$0}' "$F" | sed -n '150,330p'
+          F=net/caffeinemc/mods/sodium/client/render/chunk/UniformBufferManager.java
+          awk '{print "UB " NR": "$0}' "$F" | sed -n '1,200p'
+          echo "UB_END"
+          F2=net/caffeinemc/mods/sodium/client/render/chunk/shader/SodiumTerrainPipelines.java
+          awk '{print "PL " NR": "$0}' "$F2" | sed -n '60,110p'
           true
       - run: |
           gradle build -x runClientGameTest --no-daemon -q
