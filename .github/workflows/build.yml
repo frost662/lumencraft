@@ -68,6 +68,13 @@ jobs:
           echo "===VSH"; J2=$(find / -xdev -name "*.jar" -path "*sodium*" 2>/dev/null | grep -v sources | head -1); unzip -l "$SJ" | grep -i "block_layer\|terrain" | awk '{print "VL " $4}' | head -20
           V=$(unzip -l "$SJ" | grep -i "block_layer_opaque.vsh" | awk '{print $4}' | head -1); [ -n "$V" ] && unzip -p "$SJ" "$V" | sed 's/^/VSH /' | head -150
           true
+      - if: always()
+        run: |
+          SJ=$(find / -xdev -name "sodium*.jar" 2>/dev/null | grep -v sources | head -1)
+          for C in net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer net.caffeinemc.mods.sodium.client.render.chunk.UniformBufferManager net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices net.caffeinemc.mods.sodium.client.render.LevelRendererExtension; do
+            echo "=====CLASS $C"; javap -p -cp "$SJ" "$C" 2>/dev/null | head -70 | awk '{print "SJ " $0}'
+          done
+          true
       - run: |
           gradle build -x runClientGameTest --no-daemon -q
           J=$(ls build/libs/*.jar | grep -v sources); sha256sum $J
