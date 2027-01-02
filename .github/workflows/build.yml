@@ -88,6 +88,13 @@ jobs:
             javap -p -cp "$J" "$N" 2>/dev/null | grep -E "class|interface|enum|RGBA8|D32|COLOR_DEPTH|createCommandEncoder|getDevice|static final|getCommandEncoder" | cut -c1-300 | sed "s/^/DIAG M /" | head -60
           done
           true
+      - if: always()
+        run: |
+          J=$(find / -xdev -name "minecraft-merged*.jar" 2>/dev/null | grep -v sources | head -1)
+          javap -p -cp "$J" net.minecraft.client.renderer.state.level.CameraRenderState 2>/dev/null | grep -E "public|Vec3|pos" | cut -c1-220 | sed 's/^/DIAG C /' | head -40
+          javap -p -cp "$J" net.minecraft.client.renderer.state.level.SkyRenderState 2>/dev/null | grep -E "Angle|rain|skybox" | cut -c1-200 | sed 's/^/DIAG K /' | head -20
+          javap -p -cp "$J" com.mojang.blaze3d.pipeline.RenderTarget 2>/dev/null | grep -E "View|Texture|width" | cut -c1-200 | sed 's/^/DIAG R /' | head -20
+          true
       - run: |
           gradle build -x runClientGameTest --no-daemon -q
           J=$(ls build/libs/*.jar | grep -v sources); sha256sum $J
