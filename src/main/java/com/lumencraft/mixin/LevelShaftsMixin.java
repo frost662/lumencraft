@@ -1,6 +1,7 @@
 package com.lumencraft.mixin;
 
 import com.lumencraft.Reflections;
+import com.lumencraft.LightGrade;
 import com.lumencraft.ScreenShadows;
 import com.lumencraft.SunDimmer;
 import com.lumencraft.SunShafts;
@@ -44,5 +45,7 @@ public class LevelShaftsMixin {
                 gameRenderState.levelRenderState.skyRenderState);
         SunShafts.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState,
                 gameRenderState.levelRenderState.skyRenderState);
+        // Last step: the bright day and night grade applies to the whole frame, including the god rays.
+        LightGrade.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.skyRenderState);
     }
 }

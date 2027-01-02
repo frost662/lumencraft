@@ -32,6 +32,8 @@ public class Config {
     public float sunGlare = 0.6f;
     // Cast shadows from things on screen, 0 to 1 darkness at full sun (moon is half)
     public float sunCastShadows = 0.6f;
+    // Bright day and night lighting: light and warm sun by day, cool moonlight and lifted shadows by night
+    public float brightLighting = 0.5f;
     public boolean waving = true;
     public boolean waterWaves = true;
     public boolean reflections = false;
@@ -189,6 +191,7 @@ public class Config {
         c.sunShafts = 0;
         c.sunGlare = 0;
         c.sunCastShadows = 0;
+        c.brightLighting = 0;
         c.waving = false;
         c.waterWaves = false;
         c.reflections = false;

@@ -63,6 +63,7 @@ public class SettingsScreen extends Screen {
                 percent("Brighten shadows", 0, 1, c.shadowLift, v -> c.shadowLift = v);
                 percent("Sunlight warmth", 0, 1, c.sunWarmth, v -> c.sunWarmth = v);
                 percent("Exposure", 0.7f, 1.5f, c.exposure, v -> c.exposure = v);
+                percent("Bright day and night lighting", 0, 1, c.brightLighting, v -> c.brightLighting = v);
                 percent("Dreamy haze", 0, 1, c.dreamyHaze, v -> c.dreamyHaze = v);
                 percent("Shadow tint (lilac)", 0, 1, c.shadowTint, v -> c.shadowTint = v);
                 percent("Soft screen bloom", 0, 1.5f, c.softBloom, v -> c.softBloom = v);
