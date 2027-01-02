@@ -15,9 +15,6 @@ void main() {
         fragColor = base;
         return;
     }
-    // DEBUG: show raw cloud opacity on sky
-    fragColor = vec4(texture(CloudSampler, texCoord).a, texture(CloudSampler, texCoord).rgb.r, 0.0, 1.0);
-    return;
     // The cloud layer is rendered at lower resolution; the linear filter makes its edges soft.
     vec4 c = texture(CloudSampler, texCoord);
     fragColor = vec4(base.rgb * (1.0 - c.a) + c.rgb, base.a);

@@ -34,6 +34,8 @@ public final class VolumetricClouds {
     private static int appliedWidth;
     private static int appliedHeight;
     private static boolean failed;
+    /** True when the layer drew on the last frame. Vanilla clouds step aside only then. */
+    private static boolean drawn;
 
     private VolumetricClouds() {
     }
@@ -41,7 +43,7 @@ public final class VolumetricClouds {
     /** True when the volumetric layer draws and should replace the flat vanilla clouds. */
     public static boolean replacesVanilla() {
         Config c = Config.get();
-        return !failed && c.enabled && c.volumetricClouds;
+        return drawn && !failed && c.enabled && c.volumetricClouds;
     }
 
     public static void reset() {
@@ -55,8 +57,11 @@ public final class VolumetricClouds {
     public static void render(RenderTarget main, GraphicsResourceAllocator allocator, CameraRenderState camera,
                               SkyRenderState sky, float cloudHeight) {
         Config c = Config.get();
-        if (!replacesVanilla() || sky.skybox != DimensionType.Skybox.OVERWORLD || camera.pos.y >= cloudHeight) {
-            return; // above the layer: the flat clouds are hidden too, so nothing is drawn from above
+        drawn = false;
+        // Above the layer the flat vanilla clouds stay visible, since the volumetric layer cannot be seen from there.
+        if (failed || !c.enabled || !c.volumetricClouds || sky.skybox != DimensionType.Skybox.OVERWORLD
+                || camera.pos.y >= cloudHeight) {
+            return;
         }
         float quality = Math.max(0.125f, Math.min(0.5f, c.cloudQuality));
         int width = Math.max(1, Math.round(Minecraft.getInstance().getWindow().getWidth() * quality));
@@ -72,6 +77,7 @@ public final class VolumetricClouds {
             }
             update(settings(camera, sky, cloudHeight, c));
             chain.process(main, allocator);
+            drawn = true;
         } catch (Exception e) {
             System.err.println("[LumenCraft] Volumetric clouds turned off, this PC could not run them: " + e);
             failed = true;
