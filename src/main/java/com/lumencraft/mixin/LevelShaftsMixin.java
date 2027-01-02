@@ -1,6 +1,7 @@
 package com.lumencraft.mixin;
 
 import com.lumencraft.Reflections;
+import com.lumencraft.ScreenShadows;
 import com.lumencraft.SunDimmer;
 import com.lumencraft.SunShafts;
 import com.lumencraft.VolumetricClouds;
@@ -38,6 +39,8 @@ public class LevelShaftsMixin {
         VolumetricClouds.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState,
                 gameRenderState.levelRenderState.skyRenderState, gameRenderState.levelRenderState.cloudHeight);
         SunDimmer.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState,
+                gameRenderState.levelRenderState.skyRenderState);
+        ScreenShadows.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState,
                 gameRenderState.levelRenderState.skyRenderState);
         SunShafts.render(mainRenderTarget, resourcePool, gameRenderState.levelRenderState.cameraRenderState,
                 gameRenderState.levelRenderState.skyRenderState);
