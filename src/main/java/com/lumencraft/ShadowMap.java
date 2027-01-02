@@ -115,9 +115,12 @@ public final class ShadowMap {
 
             Optional<Vector4fc> clearColor = Optional.of(new Vector4f(1f, 1f, 1f, 1f));
             CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+            ChunkRenderMatrices lightMatrices = new ChunkRenderMatrices(proj, lv);
+            // Sodium sets up the block atlas and light state here before each layer, as it does for the frame.
+            world.prepareChunkRendering(lightMatrices, camera.pos.x, camera.pos.y, camera.pos.z);
             try (RenderPass pass = encoder.createRenderPass(() -> "LumenCraft sun shadow", RenderPassLayouts.COLOR_DEPTH,
                     target.getColorTextureView(), clearColor, target.getDepthTextureView(), OptionalDouble.of(0.0))) {
-                world.drawChunkLayer(pass, ChunkSectionLayerGroup.OPAQUE, new ChunkRenderMatrices(proj, lv),
+                world.drawChunkLayer(pass, ChunkSectionLayerGroup.OPAQUE, lightMatrices,
                         camera.pos.x, camera.pos.y, camera.pos.z, null, false);
             }
             // The light's camera uniforms were just written; let the next Sodium draw write the real ones.
