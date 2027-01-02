@@ -68,6 +68,18 @@ jobs:
           echo "===VSH"; J2=$(find / -xdev -name "*.jar" -path "*sodium*" 2>/dev/null | grep -v sources | head -1); unzip -l "$SJ" | grep -i "block_layer\|terrain" | awk '{print "VL " $4}' | head -20
           V=$(unzip -l "$SJ" | grep -i "block_layer_opaque.vsh" | awk '{print $4}' | head -1); [ -n "$V" ] && unzip -p "$SJ" "$V" | sed 's/^/VSH /' | head -150
           true
+      - if: always()
+        run: |
+          mkdir -p /home/runner/dec && cd /home/runner/dec
+          curl -sSfL -o vf.jar https://repo1.maven.org/maven2/org/vineflower/vineflower/1.10.1/vineflower-1.10.1.jar
+          SJ=$(find / -xdev -name "sodium*.jar" 2>/dev/null | grep -v sources | head -1)
+          mkdir -p out && java -jar vf.jar --silent "$SJ" out > /dev/null 2>&1 || true
+          cd out
+          for f in net/caffeinemc/mods/sodium/client/render/chunk/DefaultChunkRenderer.java net/caffeinemc/mods/sodium/client/render/chunk/shader/SodiumTerrainPipelines.java; do
+            echo "=====FILE $f"; cat "$f" | awk '{print "DUMPL " NR": "$0}'
+          done
+          echo "=====CALLERS"; grep -rn "\.render(\|prepareChunkRendering\|ChunkRenderMatrices" --include=*.java . | grep -v "^./net/caffeinemc/mods/sodium/client/render/chunk/DefaultChunkRenderer" | head -40 | awk '{print "CALL " $0}'
+          true
       - run: |
           gradle build -x runClientGameTest --no-daemon -q
           J=$(ls build/libs/*.jar | grep -v sources); sha256sum $J
