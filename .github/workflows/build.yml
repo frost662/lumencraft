@@ -55,13 +55,11 @@ jobs:
           true
       - if: always()
         run: |
-          mkdir -p /home/runner/dec && cd /home/runner/dec
-          curl -sSfL -o vf.jar https://repo1.maven.org/maven2/org/vineflower/vineflower/1.10.1/vineflower-1.10.1.jar
-          SJ=$(find / -xdev -name "sodium*.jar" 2>/dev/null | grep -v sources | head -1)
-          mkdir -p out && java -jar vf.jar --silent "$SJ" out > /dev/null 2>&1 || true
-          cd out
-          echo "=====API"; grep -rn "createBuffer(\|writeToBuffer\|getGlobalSettingsUniform\|getProjectionMatrixBuffer\|getDynamicUniforms()\|writeGlobal\|getFog\|FogParameters(" --include=*.java . | head -60 | awk '{print "API " $0}'
-          echo "=====SECTIMEINFO"; grep -rln "u_SectionTimeInfo" --include=*.java . | head; F=$(grep -rln "u_SectionTimeInfo" --include=*.java . | grep -v DefaultChunkRenderer | head -1); [ -n "$F" ] && awk '{print "STI " NR": "$0}' "$F" | head -220
+          J=$(find / -xdev -name "minecraft-merged*.jar" 2>/dev/null | grep -v sources | head -1)
+          echo "=====MCJAR $J"
+          for C in com.mojang.blaze3d.pipeline.RenderTarget com.mojang.blaze3d.pipeline.TextureTarget com.mojang.renderpearl.api.GpuDevice com.mojang.renderpearl.api.GpuTexture com.mojang.renderpearl.api.CommandEncoder com.mojang.blaze3d.systems.RenderSystem com.mojang.renderpearl.api.pipeline.RenderPass com.mojang.renderpearl.api.GpuBuffer; do
+            echo "=====CLASS $C"; javap -cp "$J" -p "$C" 2>/dev/null | head -80 | awk '{print "JP " $0}'
+          done
           true
       - run: |
           gradle build -x runClientGameTest --no-daemon -q
