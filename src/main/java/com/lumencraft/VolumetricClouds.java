@@ -124,7 +124,7 @@ public final class VolumetricClouds {
         PostChainConfig.Pass composite = new PostChainConfig.Pass(SCREEN_VERTEX, LumenCraft.id("post/cloud_composite"),
                 List.of(new PostChainConfig.TargetInput("In", PostChain.MAIN_TARGET_ID, false, true),
                         new PostChainConfig.TargetInput("Depth", PostChain.MAIN_TARGET_ID, true, false),
-                        new PostChainConfig.TargetInput("CloudSampler", clouds, false, true)),
+                        new PostChainConfig.TargetInput("Clouds", clouds, false, true)),
                 swap, Map.of());
         PostChainConfig.Pass copy = new PostChainConfig.Pass(SCREEN_VERTEX, LumenCraft.id("post/copy"),
                 List.of(new PostChainConfig.TargetInput("In", swap, false, false)),
