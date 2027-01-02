@@ -32,6 +32,9 @@ public class Config {
     public boolean waterWaves = true;
     public boolean reflections = false;
     public boolean rainReflections = false;
+    // 0 to 1: how strong water reflections and the rain sheen on ground are
+    public float waterReflectStrength = 1f;
+    public float rainSheen = 0.6f;
     public float wavingStrength = 0.6f;
 
     // Shadows cast by torches and other lights
