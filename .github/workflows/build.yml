@@ -39,20 +39,6 @@ jobs:
               for i in range(0, len(s), 4000):
                   print('SHOT', name, s[i:i+4000])
           PY
-      - if: always()
-        run: |
-          gradle genSources --no-daemon -q > gensrc.log 2>&1 || true
-          J=$(find / -xdev -name "*sources*.jar" -path "*minecraft*" 2>/dev/null | head -1)
-          echo "DUMP_JAR $J"
-          mkdir -p /home/runner/mcsrc && cd /home/runner/mcsrc
-          [ -n "$J" ] && unzip -q -o "$J" "net/minecraft/client/renderer/LevelRenderer.java" "net/minecraft/client/renderer/SkyRenderer.java" "net/minecraft/client/renderer/GameRenderer.java" "net/minecraft/client/renderer/state/*" 2>/dev/null
-          for F in $(find . -name "*.java"); do
-            echo "DUMP_FILE $F"
-            grep -n "void render\|renderLevel\|renderSun\|Sun\|sun\|shadow\|Shadow\|Cloud\|RenderPipeline\|RenderTarget\|Depth" "$F" | head -120 | sed 's/^/DUMP /'
-          done
-          F=$(find . -name "LevelRenderer.java" | head -1)
-          [ -n "$F" ] && awk '/public void render\(/{p=1} p{print "RENDER " $0; n++} n>200{exit}' "$F"
-          true
       - run: |
           gradle build -x runClientGameTest --no-daemon -q
           J=$(ls build/libs/*.jar | grep -v sources); sha256sum $J
