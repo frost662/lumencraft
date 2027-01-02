@@ -55,11 +55,18 @@ jobs:
           true
       - if: always()
         run: |
-          J=$(find / -xdev -name "minecraft-merged*.jar" 2>/dev/null | grep -v sources | head -1)
-          echo "=====MCJAR $J"
-          for C in com.mojang.blaze3d.pipeline.RenderTarget com.mojang.blaze3d.pipeline.TextureTarget com.mojang.renderpearl.api.GpuDevice com.mojang.renderpearl.api.GpuTexture com.mojang.renderpearl.api.CommandEncoder com.mojang.blaze3d.systems.RenderSystem com.mojang.renderpearl.api.pipeline.RenderPass com.mojang.renderpearl.api.GpuBuffer; do
-            echo "=====CLASS $C"; javap -cp "$J" -p "$C" 2>/dev/null | head -80 | awk '{print "JP " $0}'
-          done
+          mkdir -p /home/runner/dec && cd /home/runner/dec
+          curl -sSfL -o vf.jar https://repo1.maven.org/maven2/org/vineflower/vineflower/1.10.1/vineflower-1.10.1.jar
+          SJ=$(find / -xdev -name "sodium*.jar" 2>/dev/null | grep -v sources | head -1)
+          mkdir -p out && java -jar vf.jar --silent "$SJ" out > /dev/null 2>&1 || true
+          cd out
+          echo "===FILE RenderSectionManager"; grep -n "renderLayer\|ChunkRenderMatrices\|Projection\|ModelView\|cameraTransform\|CameraTransform\|public void render\|void renderLayer\|Matrix4f" net/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager.java | head -120 | sed 's/^/RSM /'
+          echo "===FILE ChunkRenderMatrices"; cat net/caffeinemc/mods/sodium/client/render/chunk/ChunkRenderMatrices.java 2>/dev/null | sed 's/^/CRM /' | head -120
+          echo "===FILE CameraTransform"; cat net/caffeinemc/mods/sodium/client/render/chunk/terrain/*CameraTransform*.java 2>/dev/null | sed 's/^/CT /' | head -80
+          echo "===FILE terrain passes"; sed -n '1,120p' net/caffeinemc/mods/sodium/client/render/chunk/terrain/DefaultTerrainRenderPasses.java | sed 's/^/DTP /'
+          echo "===FILE DefaultChunkRenderer.render"; awk '/public void render\(/{p=1} p{print "DCR " $0; n++} n>70{exit}' net/caffeinemc/mods/sodium/client/render/chunk/DefaultChunkRenderer.java
+          echo "===VSH"; J2=$(find / -xdev -name "*.jar" -path "*sodium*" 2>/dev/null | grep -v sources | head -1); unzip -l "$SJ" | grep -i "block_layer\|terrain" | awk '{print "VL " $4}' | head -20
+          V=$(unzip -l "$SJ" | grep -i "block_layer_opaque.vsh" | awk '{print $4}' | head -1); [ -n "$V" ] && unzip -p "$SJ" "$V" | sed 's/^/VSH /' | head -150
           true
       - run: |
           gradle build -x runClientGameTest --no-daemon -q
