@@ -53,6 +53,18 @@ jobs:
           F=$(find . -name "LevelRenderer.java" | head -1)
           [ -n "$F" ] && awk '/public void render\(/{p=1} p{print "RENDER " $0; n++} n>200{exit}' "$F"
           true
+      - if: always()
+        run: |
+          mkdir -p /home/runner/dec && cd /home/runner/dec
+          curl -sSfL -o vf.jar https://repo1.maven.org/maven2/org/vineflower/vineflower/1.10.1/vineflower-1.10.1.jar || curl -sSfL -o vf.jar https://repo1.maven.org/maven2/org/vineflower/vineflower/1.9.3/vineflower-1.9.3.jar
+          SJ=$(find / -xdev -name "sodium*.jar" 2>/dev/null | grep -v sources | head -1)
+          echo "DEC_JAR $SJ"
+          mkdir -p out && java -jar vf.jar --silent "$SJ" out > /dev/null 2>&1 || true
+          cd out && F=$(grep -rl "class RenderSectionManager\|class DefaultChunkRenderer\|class ChunkRenderMatrices" . | head -10); echo "DEC_FILES $F"
+          for f in $F; do echo "DEC_FILE $f"; done
+          for f in $(grep -rl "class DefaultChunkRenderer\|class ChunkRenderMatrices\|class DefaultTerrainRenderPass" . | head -3); do
+            echo "DEC_BEGIN $f"; sed -n '1,220p' "$f" | sed 's/^/DEC /'; done
+          true
       - run: |
           gradle build -x runClientGameTest --no-daemon -q
           J=$(ls build/libs/*.jar | grep -v sources); sha256sum $J
