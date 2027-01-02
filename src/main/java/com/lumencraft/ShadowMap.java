@@ -125,7 +125,8 @@ public final class ShadowMap {
             ready = true;
             return true;
         } catch (Throwable e) {
-            System.err.println("[LumenCraft] Cast shadows turned off, this PC could not run them: " + e);
+            System.err.println("[LumenCraft] Sun shadow map turned off, this PC could not run it: " + e);
+            e.printStackTrace();
             failed = true;
             return false;
         }
